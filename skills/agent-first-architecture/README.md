@@ -26,7 +26,7 @@ AIコーディングエージェントが安全に実装・検証できるリポ
 
 ```text
 skills/agent-first-architecture/
-├── SKILL.md                             # スキル本体（v2.5.0）
+├── SKILL.md                             # スキル本体（v2.5.1）
 ├── README.md                            # 本ドキュメント
 └── templates/                           # オンデマンド展開用テンプレート群
     ├── AGENTS.md.tmpl                   # リポジトリ入口テンプレート（<100行・ルール索引・検証コマンド・三振ルール）

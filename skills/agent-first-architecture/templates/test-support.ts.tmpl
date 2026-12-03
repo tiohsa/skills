@@ -69,6 +69,9 @@ export function assertSafeTestDatabase(env: Record<string, string | undefined> =
     } catch {
       throw new Error("Refusing to run integration tests: DATABASE_URL is not a valid URL.");
     }
+    if (parsed.protocol === "sqlite:" || parsed.protocol === "file:") {
+      return;
+    }
     const localHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
     const dbName = parsed.pathname.replace(/^\/+/, "").toLowerCase();
     if (!localHosts.has(parsed.hostname.toLowerCase()) && !dbName.endsWith("_test")) {

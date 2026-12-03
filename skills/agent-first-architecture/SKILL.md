@@ -15,7 +15,7 @@ metadata:
         - testing
         - verification
         - agents-md
-    version: 2.5.0
+    version: 2.5.1
 ---
 
 # Agent-First Architecture & Guardrail Generator
@@ -190,6 +190,7 @@ Replace all `` `<placeholder>` `` paths/commands with actual repository paths:
 2. **Conditional E2E Verification Harness (`verification/`):** Add [feature-map.json](./templates/feature-map.json) and adapt [verify-cli.mjs](./templates/verify-cli.mjs) (or a native equivalent) **only when E2E/browser verification is configured**:
    - In `feature-map.json`, populate `runtime` (`startCommand`, `healthCheck`, `isolationMode`), `defaultPerformanceBudget` (`maxStartupMs`, `maxActionLatencyMs`, `maxFrameRenderMs`), and `features[]` (`id`, `summary`, `entryPoint`, `selectors`—use UI CSS/test-id selectors for web apps or command/route identifiers for CLI/API repos, `flows`, `invariants`, optional `performanceBudget`).
    - Run `verify-cli.mjs` from the repository root (`process.cwd()` resolves `verification/feature-map.json`), passing `VERIFY_TYPECHECK_CMD`, `VERIFY_LINT_CMD`, `VERIFY_TEST_CMD`, `VERIFY_E2E_CMD`, optional `VERIFY_FAIL_FAST=1`, and `VERIFY_STEP_TIMEOUT_MS` (default `300000` ms). Emits `{ status, totalDurationMs, timestamp, checks[] }`.
+   - When E2E verification is enabled, note `node verification/verify-cli.mjs --help` in `AGENTS.md` (Step 3.4) so agents inspect CLI flags and `VERIFY_*_CMD` options before invoking it.
 3. **Anti-Tampering:**
    - **Team / PR repos:** Add `.github/CODEOWNERS` and a CI diff check (`git diff --name-only origin/main...HEAD`) blocking unapproved edits to linter configs, `agents/rules/`, `verification/`, `.githooks/`, and `CODEOWNERS`.
    - **Solo / local repos:** Configure agent-harness write-`deny` rules on guardrail paths (`agents/rules/**`, `verification/**`, linter configs, `.githooks/**`). If pairing with `.githooks/pre-commit`, run `git config core.hooksPath .githooks` and check `git diff --cached --name-only`.

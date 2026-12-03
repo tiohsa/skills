@@ -62,14 +62,27 @@ if (!fs.existsSync(featureMapPath)) {
   try {
     const raw = fs.readFileSync(featureMapPath, "utf-8");
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.features)) {
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.features) || parsed.features.length === 0) {
       overallStatus = "failed";
       results.push({
         name: "feature-map-check",
         status: "failed",
         durationMs: Date.now() - mapStart,
-        error: "Invalid verification/feature-map.json: expected an object with a 'features' array"
+        error: "Invalid verification/feature-map.json: expected an object with a non-empty 'features' array"
       });
+    } else {
+      const invalidFeature = parsed.features.find(
+        (f) => !f || typeof f !== "object" || typeof f.id !== "string" || !f.id.trim() || typeof f.entryPoint !== "string" || !f.entryPoint.trim()
+      );
+      if (invalidFeature) {
+        overallStatus = "failed";
+        results.push({
+          name: "feature-map-check",
+          status: "failed",
+          durationMs: Date.now() - mapStart,
+          error: "Invalid verification/feature-map.json: each feature must define non-empty 'id' and 'entryPoint' strings"
+        });
+      }
     }
   } catch (err) {
     overallStatus = "failed";
