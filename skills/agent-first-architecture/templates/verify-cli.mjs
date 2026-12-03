@@ -24,6 +24,39 @@ if (!fs.existsSync(featureMapPath)) {
     durationMs: 0,
     error: "Missing verification/feature-map.json"
   });
+} else {
+  const mapStart = Date.now();
+  try {
+    const raw = fs.readFileSync(featureMapPath, "utf-8");
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.features)) {
+      overallStatus = "failed";
+      results.push({
+        name: "feature-map-check",
+        status: "failed",
+        durationMs: Date.now() - mapStart,
+        error: "Invalid verification/feature-map.json: expected an object with a 'features' array"
+      });
+    }
+  } catch (err) {
+    overallStatus = "failed";
+    results.push({
+      name: "feature-map-check",
+      status: "failed",
+      durationMs: Date.now() - mapStart,
+      error: `Invalid JSON in verification/feature-map.json: ${err instanceof Error ? err.message : String(err)}`
+    });
+  }
+}
+
+if (steps.length === 0) {
+  overallStatus = "failed";
+  results.push({
+    name: "configured-checks",
+    status: "failed",
+    durationMs: 0,
+    error: "No verification commands configured (set at least one VERIFY_*_CMD)"
+  });
 }
 
 for (const step of steps) {
