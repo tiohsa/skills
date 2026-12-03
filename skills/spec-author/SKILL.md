@@ -1,9 +1,9 @@
 ---
 name: spec-author
 description: Draft concise, verifiable SPEC.md bounded task specifications with explicit Acceptance Criteria, Non-goals / Out-of-scope, and Constraints before implementation begins. Use whenever the user asks to write a task specification, define acceptance criteria, freeze requirements before coding or implementation planning, or structure a single-PR task for bounded code review.
-version: "2.0.0"
 metadata:
   author: "agent-skills-installer"
+  version: "2.1.0"
   tags:
     - spec
     - specification
@@ -36,7 +36,7 @@ In interactive mode, if high-blast-radius behavior is ambiguous (authorization, 
 
 ### Step 2: Draft `SPEC.md` Using the 5-Section Template
 
-Draft in the same language as the user's input using these 5 top-level section headings (omit Sections 4 or 5—or write `None`—when inapplicable; adapt sub-bullets in Sections 3 and 4 to the interface type):
+Draft the content in the same language as the user's input while keeping these 5 top-level section headings in English as written (omit Sections 4 or 5—or write `None`—when inapplicable; adapt sub-bullets in Sections 3 and 4 to the interface type):
 
 ```markdown
 # SPEC: <Task Name>
