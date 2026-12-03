@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "runtime": {
     "startCommand": "<e.g. npm run dev:test | bin/rails server -e test>",
     "healthCheck": "<e.g. http://localhost:3000/health | CLI --version>",
@@ -12,11 +11,11 @@
   },
   "features": [
     {
-      "id": "reference-example",
-      "summary": "Golden reference feature verifying core end-to-end flow",
+      "id": "example-feature",
+      "summary": "Example feature verifying a core end-to-end flow",
       "entryPoint": "<e.g. /example | CLI: app example | RPC: example.run>",
       "selectors": {
-        "root": "[data-feature='reference-example']",
+        "root": "[data-feature='example-feature']",
         "primaryAction": "[data-action='submit-example']"
       },
       "flows": [

@@ -1,12 +1,11 @@
 /**
  * Parallel Test Isolation Harness (tests/support/)
  *
- * Provides three framework-agnostic primitives so concurrent test workers never
- * collide on shared records, leave orphaned rows behind, or accidentally hit
- * a deployed staging/production database:
+ * Fallback primitives for concurrent integration/DB tests when framework-native
+ * transaction rollbacks or per-worker database schemas are unavailable:
  *   1. createTestRun()        - Unique per-worker/per-test namespace prefix
  *   2. CleanupRegistry        - LIFO deferred cleanup registered on creation
- *   3. assertSafeTestDatabase() - Fail-fast guard blocking production/preview DBs
+ *   3. assertSafeTestDatabase() - Fail-closed guard blocking production/remote DBs
  */
 
 export interface TestRunNamespace {
@@ -53,12 +52,30 @@ export class CleanupRegistry {
 
 export function assertSafeTestDatabase(env: Record<string, string | undefined> = process.env): void {
   const blockedTargets = new Set(["production", "prod", "preview", "staging"]);
-  const deployEnv = (env.VERCEL_ENV || env.APP_ENV || env.DEPLOY_ENV || "").toLowerCase();
+  for (const key of ["NODE_ENV", "RAILS_ENV", "VERCEL_ENV", "APP_ENV", "DEPLOY_ENV"]) {
+    const val = (env[key] || "").toLowerCase();
+    if (blockedTargets.has(val)) {
+      throw new Error(
+        `Refusing to run integration tests with ${key}="${val}". Point DATABASE_URL to an isolated local/test database.`
+      );
+    }
+  }
 
-  if (blockedTargets.has(deployEnv)) {
-    throw new Error(
-      `Refusing to run integration tests against protected environment: "${deployEnv}". Point DATABASE_URL to an isolated local/test database.`
-    );
+  const dbUrl = env.DATABASE_URL?.trim();
+  if (dbUrl && env.ALLOW_REMOTE_TEST_DB !== "1") {
+    let parsed: URL;
+    try {
+      parsed = new URL(dbUrl);
+    } catch {
+      throw new Error("Refusing to run integration tests: DATABASE_URL is not a valid URL.");
+    }
+    const localHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+    const dbName = parsed.pathname.replace(/^\/+/, "").toLowerCase();
+    if (!localHosts.has(parsed.hostname.toLowerCase()) && !dbName.endsWith("_test")) {
+      throw new Error(
+        `Refusing to run integration tests against non-local DATABASE_URL host "${parsed.hostname}" (db "${dbName}"). Set ALLOW_REMOTE_TEST_DB=1 only for an isolated remote test DB.`
+      );
+    }
   }
 }
 

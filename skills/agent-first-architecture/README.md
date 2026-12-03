@@ -1,23 +1,24 @@
 # Agent-First Architecture Skill (`agent-first-architecture`)
 
-AIコーディングエージェントが迷わず安全に開発・自己検証できるリポジトリ基盤（**ディレクトリ境界・静的解析ガードレール・テストアンチパターン防止Lint・分割LLMルール・ランタイム検証ハーネス**）を、新規・既存プロジェクトの双方に自動構築するための Agent Skill です。
+AIコーディングエージェントが安全に実装・検証できるリポジトリ基盤（**ディレクトリ境界・静的解析ガードレール・テスト品質Lint・分割LLMルール・単一検証コマンド**）を、新規・既存プロジェクトの双方に構築するための Agent Skill です。
 
 ---
 
 ## 1. 特徴
 
 1. **既存環境・導入済みツールの最優先活用（Discovery-First）**
-   * `package.json` / `Gemfile` / `pyproject.toml` / `Cargo.toml` / `*.csproj` などを最初にスキャンし、既に導入されている Linter・型チェッカー・テストランナーを再利用します。
-   * 依存境界チェックやテストLintルール、E2E ランナーが未導入の場合のみ、エコシステム標準の軽量ツールを提案します。
+   * `package.json` / `Gemfile` / `pyproject.toml` / `Cargo.toml` / `*.csproj` などを最初にスキャンし、既に導入されている Linter・型チェッカー・テストランナー・タスクランナーを再利用します。
+   * 依存境界チェックやテスト品質Lint、E2E ランナーが未導入の場合のみ、最小構成の標準ツールを提案します（明示的な承認なしにパッケージをインストールしません）。
 2. **新規（Greenfield Standard / Lite）と既存（Brownfield）の両対応**
-   * **新規プロジェクト（Standard）:** 中〜大規模やドメインロジックが複雑な案件向けに、Clean Architecture / Clean Code に沿った4層構造（`domain` → `application` → `adapters` → `infrastructure`）と依存方向ガードレールを生成します。
-   * **新規プロジェクト（Lite）:** 小〜中規模やCLI・シンプルなCRUD向けに、`src/features/<feature-id>/{index.*, internal/}` による機能分割と `index.*` 境界ルールを生成します。
-   * **既存プロジェクト（Brownfield）:** フレームワーク標準構成（Rails の `app/`、Next.js の `src/app/` 等）を壊さず、ベースライン固定（Ratchet Mode）によって新規・変更コードから段階的に境界を強制します。
-3. **コーディングエージェントのテストアンチパターン5種を初回から防止**
-   * 静的・AST検証可能な4種（①実装詳細のコピー／`internal/*` 直参照、②過剰なモック化、③アサーションの形骸化、⑤既存テストのコピペ肥大化）は **Linter 設定 ＋ `agents/rules/testing-anti-patterns.md` ＋ ゴールデンサンプル** で機械的にブロックします。
-   * ④ハッピーパス偏重と境界値欠落は、静的Lintから分離し **`SPEC.md` トレーサビリティとレビュー検証要件**（＋ルール・ゴールデンサンプル）として担保します。
-4. **Level 3（Progressive Disclosure）対応の同梱テンプレート**
-   * `templates/` 配下に標準雛形を同梱しており、実行時に必要なテンプレートだけを参照してブレのない出力を生成します。
+   * **新規プロジェクト（Standard）:** 複数の境界コンテキストやアダプタを持つ案件向けに、4層 Clean Architecture（`infrastructure -> adapters -> application -> domain`、`->` は依存可能方向）と依存方向ガードレールを構築します。
+   * **新規プロジェクト（Lite）:** 単一コンテキスト・CLI・シンプルなCRUD向けに、`entry-points -> features/<feature-id> -> core` による機能分割と `*/internal/*` 遮断ルールを構築します。
+   * **既存プロジェクト（Brownfield）:** フレームワーク標準構成（Rails `app/`、Next.js `src/app/` 等）を維持したまま、ベースライン固定（Ratchet Mode）で新規機能から段階的に境界を強制します。
+3. **テストアンチパターン対策の適正分離（静的Lint ＋ レビュー）**
+   * 標準Linterで検出可能な項目（`*/internal/*` への直接インポート禁止、空アサーション禁止、アサーション数/テスト長の上限等）を静的Lintでブロック/警告します（エコシステムごとの対応差は明示します）。
+   * 意味的な妥当性や境界値・異常系の網羅（ハッピーパス偏重の防止）は、`SPEC.md`（任意）または Issue/PR の受入条件とのトレーサビリティ＋コードレビューで担保します。
+4. **不要な定型ファイルの削減とネイティブ機能優先**
+   * 並列DBテスト分離はフレームワーク標準のトランザクションロールバックやワーカー分離を優先し、`templates/test-support.ts.tmpl` は非トランザクション環境向けのフォールバックとします。
+   * 検証コマンドは既存のタスクランナー（`npm run verify` / `make verify` 等）を既定とし、`verification/feature-map.json` と `verify-cli.mjs` は E2E/ブラウザ検証を行う場合の条件付きオプションとします。
 
 ---
 
@@ -25,14 +26,17 @@ AIコーディングエージェントが迷わず安全に開発・自己検証
 
 ```text
 skills/agent-first-architecture/
-├── SKILL.md                        # スキル本体（Agent Skills 標準準拠）
-├── README.md                       # 本ドキュメント
-└── templates/                      # Level 3 同梱テンプレート群
-    ├── AGENTS.md.tmpl              # リポジトリ入口テンプレート（<100行・SPEC連携・テスト原則・三振ルール）
-    ├── rule-template.md            # Cal.com方式の分割ルール雛形（フロントマター + NG/OK例）
-    ├── testing-rules.md            # テストアンチパターン5種を防ぐルール雛形（agents/rules/testing-anti-patterns.md用）
-    ├── feature-map.json            # ユーザー視点の機能・セレクタ・性能予算台帳雛形
-    └── verify-cli.mjs              # 単一検証コマンド＆構造化JSONレポート出力ランナー雛形
+├── SKILL.md                             # スキル本体（v2.5.0）
+├── README.md                            # 本ドキュメント
+└── templates/                           # オンデマンド展開用テンプレート群
+    ├── AGENTS.md.tmpl                   # リポジトリ入口テンプレート（<100行・ルール索引・検証コマンド・三振ルール）
+    ├── rule-template.md                 # スキル側ルール作成雛形（必要時のみ参照）
+    ├── testing-rules.md                 # テストアンチパターン防止ルール雛形（agents/rules/testing-anti-patterns.md用）
+    ├── database-rules.md                # DBマイグレーション・ロック安全・制約境界ルール雛形（DB利用時）
+    ├── logging-and-secrets-rules.md     # 構造化ログ・シークレット保護ルール雛形
+    ├── test-support.ts.tmpl             # 並列テスト分離フォールバック雛形（tests/support/用）
+    ├── feature-map.json                 # 条件付き（E2E用）機能・セレクタ・性能予算台帳雛形
+    └── verify-cli.mjs                   # 条件付き（E2E用）JSONレポート出力ランナー雛形（--help / タイムアウト対応）
 ```
 
 ---
@@ -54,10 +58,10 @@ gh skill install tiohsa/skills agent-first-architecture
 ## 4. 使い方（プロンプト例）
 
 ### パターンA：既存リポジトリの調査と自動セットアップ（おまかせ）
-> `agent-first-architecture` スキルを使って、このリポジトリの既存ツールや構成を調査し、必要なフォルダ境界ルール・静的解析設定（テストアンチパターン防止Lint含む）・`AGENTS.md`・検証基盤一式を作成してください。
+> `agent-first-architecture` スキルを使って、このリポジトリの既存ツールや構成を調査し、必要なフォルダ境界ルール・静的解析設定・`AGENTS.md`・検証コマンドを作成してください。
 
 ### パターンB：新規プロジェクトを Clean Architecture で構築
-> `agent-first-architecture` を使って、新規の TypeScript + React + Hono プロジェクト向けに Clean Architecture 構成のディレクトリ、Linter/依存境界/テスト品質ルール、`AGENTS.md`、`verification/` 一式を生成してください。
+> `agent-first-architecture` を使って、新規の TypeScript + React + Hono プロジェクト向けに Clean Architecture 構成のディレクトリ、Linter/依存境界/テスト品質ルール、`AGENTS.md`、E2E用 `verification/` 一式を生成してください。
 
 ### パターンC：利用ツールを明示して生成
 > `agent-first-architecture` を使い、Python + FastAPI プロジェクト向けに Ruff + import-linter + Pytest を使ったガードレールと検証基盤を作成してください。
@@ -66,7 +70,7 @@ gh skill install tiohsa/skills agent-first-architecture
 
 ## 5. 推奨開発ワークフロー（他スキルとの連携）
 
-1. **基盤構築（初回のみ）:** 本スキル（`agent-first-architecture`）でリポジトリを調査し、モード（Greenfield Standard / Lite または Brownfield）・ツール選定をユーザー確認のうえ確定してから、境界・Linter（静的テスト品質Lint含む）・改ざん対策（`CODEOWNERS` または個人・ローカル向け Git フック / CI 差分チェック）・検証コマンドを整備する。
-2. **仕様凍結（タスクごと）:** `spec-author` スキル等で `SPEC.md`（Goal / Non-goals / Acceptance Criteria / Boundary Cases / Required Tests）を作成・確定する。
-3. **実装と自己検証:** エージェントが機能ディレクトリ内で実装・テスト作成し、`verification/verify-cli`（`verify:all`）を実行して構造化 JSON レポート（`status`, `totalDurationMs`, `timestamp`, `checks`；性能予算や `metrics` / `artifacts` は E2E 導入時の任意拡張）と終了コード `0` を確認する。
-4. **レビューとルール昇格:** `code-review-gate` 等で `SPEC.md` 境界値の網羅を含めてレビューし、同じ指摘が2〜3回発生したら Linter ルールや安全ラッパーへ昇格させる（Three-Strike Rule）。
+1. **基盤構築（初回のみ）:** 本スキル（`agent-first-architecture`）でリポジトリを調査し、`Step 1 Gate`（Discovery Summary）でモード・ツール選定・インストール実行可否をユーザー確認のうえ確定してから、境界・Linter・ルール群・改ざん対策（PR環境は `CODEOWNERS` + CI 差分チェック、ソロ環境はエージェントハーネスの write-`deny` ルール）・検証コマンドを整備し、意図的な違反が検知されるカナリア確認を行います。
+2. **受入条件の確認（タスクごと・任意連携）:** 必要に応じて `spec-author` 等で `SPEC.md`（または Issue/PR の受入条件・境界ケース）を確定します。
+3. **実装と自己検証:** エージェントが機能ディレクトリ内で実装・テスト作成し、単一検証コマンドを実行します（E2E 用に `verification/verify-cli.mjs` を使う場合はリポジトリルートから実行し、`--help` で `VERIFY_*_CMD` や `VERIFY_STEP_TIMEOUT_MS` を確認できます）。
+4. **レビューとルール昇格:** `code-review-gate` 等で受入条件・境界値の網羅を含めてレビューし、同じ指摘が2回以上繰り返された場合は Linter ルールや `infrastructure/` / `core/` の安全ラッパーへ昇格させます（Three-Strike Rule）。

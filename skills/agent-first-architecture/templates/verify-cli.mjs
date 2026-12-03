@@ -3,8 +3,41 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+const DEFAULT_TIMEOUT_MS = 300_000;
+
+function parsePositiveInt(raw, fallback) {
+  const num = Number(raw);
+  return Number.isInteger(num) && num > 0 ? num : fallback;
+}
+
+function clipOutput(text, maxChars = 2000) {
+  if (!text || text.length <= maxChars) return text || "";
+  const marker = "\n...[truncated]...\n";
+  const half = Math.floor((maxChars - marker.length) / 2);
+  return `${text.slice(0, half)}${marker}${text.slice(-half)}`;
+}
+
+if (process.argv.includes("--help") || process.argv.includes("-h")) {
+  console.log(`Usage: node verification/verify-cli.mjs [--help]
+
+Runs configured verification steps against verification/feature-map.json
+from the repository root and emits a structured JSON report to stdout.
+Exits 0 only if feature-map.json is valid, at least one check runs, and all checks pass.
+
+Environment variables (at least one VERIFY_*_CMD is required):
+  VERIFY_TYPECHECK_CMD     Static type-check command (e.g., "npm run typecheck")
+  VERIFY_LINT_CMD          Lint & boundary check command (e.g., "npm run lint")
+  VERIFY_TEST_CMD          Unit/integration test command (e.g., "npm test")
+  VERIFY_E2E_CMD           Optional runtime/E2E command (e.g., "npm run test:e2e")
+  VERIFY_FAIL_FAST=1       Stop executing remaining steps after the first failure
+  VERIFY_STEP_TIMEOUT_MS   Per-step timeout in ms (default: ${DEFAULT_TIMEOUT_MS})
+`);
+  process.exit(0);
+}
+
 const startAll = Date.now();
 const featureMapPath = path.resolve("verification/feature-map.json");
+const stepTimeoutMs = parsePositiveInt(process.env.VERIFY_STEP_TIMEOUT_MS, DEFAULT_TIMEOUT_MS);
 
 const steps = [
   { name: "typecheck", cmd: process.env.VERIFY_TYPECHECK_CMD || "" },
@@ -64,24 +97,34 @@ for (const step of steps) {
   const proc = spawnSync(step.cmd, {
     shell: true,
     encoding: "utf-8",
-    env: process.env
+    env: process.env,
+    timeout: stepTimeoutMs
   });
   const durationMs = Date.now() - stepStart;
-  const passed = proc.status === 0;
+  const passed = !proc.error && proc.status === 0;
 
   if (!passed) {
     overallStatus = "failed";
   }
 
-  results.push({
+  const checkResult = {
     name: step.name,
     command: step.cmd,
     status: passed ? "passed" : "failed",
     exitCode: proc.status ?? 1,
     durationMs,
-    stdoutTail: (proc.stdout || "").slice(-2000),
-    stderrTail: (proc.stderr || "").slice(-2000)
-  });
+    stdoutTail: clipOutput(proc.stdout),
+    stderrTail: clipOutput(proc.stderr)
+  };
+
+  if (proc.error) {
+    checkResult.spawnError = proc.error.message;
+    if (proc.error.code === "ETIMEDOUT") {
+      checkResult.timedOut = true;
+    }
+  }
+
+  results.push(checkResult);
 
   if (!passed && process.env.VERIFY_FAIL_FAST === "1") {
     break;

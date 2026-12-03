@@ -1,35 +1,41 @@
 # AGENTS.md
 
-Repository operating instructions for AI coding agents and developers. Keep this file concise (<100 lines); detailed patterns live in `agents/rules/`.
+Repository operating instructions for AI coding agents and developers. Keep this file concise (<100 lines); non-linted rules live in `agents/rules/`.
 
 ## 1. Architecture & Directory Map
 
 - **Mode:** `<GREENFIELD_STANDARD | GREENFIELD_LITE | BROWNFIELD_RATCHET>`
-- **Dependency Rule:** `<Standard: infrastructure -> adapters -> application -> domain | Lite: entry-points -> features/<feature>/index.* -> core | Brownfield: <existing-root> -> features/<feature>/index.* -> core/>`
-- **Key Paths (replace placeholders with actual repo paths; omit unused layers in Lite/Brownfield):**
-  - `<src/domain/ (Standard only; omit in Lite/Brownfield)>`: Pure business entities, value objects, and port interfaces (zero external imports).
-  - `<src/application/<feature>/ (Standard) | src/features/<feature>/ (Lite) | <existing-app-root>/features/<feature>/ (Brownfield)>`: Feature modules. Cross-feature imports must go through `index.*` only; importing `<other>/internal/*` is forbidden.
+- **Dependency Rule (`->` = may import from):** `<Standard: infrastructure -> adapters -> application -> domain | Lite: entry-points -> features/<feature> -> core | Brownfield: <existing-root> -> features/<feature> -> core/>`
+- **Key Paths (replace placeholders with actual repo paths; omit unused layers/dirs):**
+  - `<src/domain/ (Standard only; omit in Lite/Brownfield)>`: Pure entities, value objects, and port interfaces (zero external imports).
+  - `<src/application/<feature>/ (Standard) | src/features/<feature>/ (Lite) | <existing-app-root>/features/<feature>/ (Brownfield)>`: Feature modules. External imports into `*/internal/*` (or language-private submodules) are forbidden; import only via public entry points (`index.*` / `public/*`).
   - `<src/adapters/ (Standard) | src/entry-points/ (Lite) | <existing-routes-or-controllers> (Brownfield)>`: Inbound handlers and outbound repository/API implementations.
-  - `<src/infrastructure/ (Standard) | src/core/ (Lite) | core/ (Brownfield)>`: Frameworks, DB drivers, DI wiring, and wrapped low-level APIs.
-  - `<src/contracts/ | <existing-app-root>/contracts/>`: Shared schemas and DTOs across runtime boundaries.
-  - `verification/`: `feature-map.json` and single-command verification runner.
-- **Golden Reference:** Before creating a new feature or test, inspect `<path-to-reference-example>` and follow its exact structure—do not copy legacy patterns.
+  - `<src/infrastructure/ (Standard) | src/core/ (Lite) | core/ (Brownfield)>`: Frameworks, DB drivers, DI wiring, and wrapped external SDK/I/O APIs.
+  - `<src/contracts/ (optional: multi-runtime schemas & DTOs only)>`: Shared schemas/DTOs; zero imports from features, adapters, or entry-points.
+  - `<verification/ (optional: E2E/browser verification only)>`: `feature-map.json` and `verify-cli`.
+- **Feature Reference:** Before creating a new feature or test, inspect `<path-to-first-implemented-feature>` and follow its structure—do not copy legacy patterns.
 
-## 2. Standard Development & Testing Workflow
+## 2. Active Rules (`agents/rules/` — cap <= 5 files; consolidate on growth)
 
-1. **Freeze Specification First (`SPEC.md`):** For any non-trivial feature or bug fix, ensure `SPEC.md` (Goal, Non-goals, Acceptance Criteria, Boundary Cases, Required Tests) is defined and frozen before editing code.
-2. **Implement Within Boundaries:** Keep feature changes colocated inside a single feature directory. Do not bypass type checks or linters with suppression directives (`eslint-disable`, `@ts-ignore`, `# rubocop:disable`, `#[allow(...)]`).
+- `agents/rules/testing-anti-patterns.md` — Read when writing or modifying tests.
+- `agents/rules/logging-and-secrets.md` — Read when adding logging, external I/O, or config/secret handling.
+- `<agents/rules/database-migrations-and-constraints.md (omit if no relational DB/migrations)>` — Read when editing schema or migrations.
+
+## 3. Standard Development & Testing Workflow
+
+1. **Confirm Acceptance Criteria First:** For non-trivial changes, confirm `SPEC.md` (if used) or task/issue acceptance criteria and boundary cases before editing code.
+2. **Implement Within Boundaries:** Keep feature changes colocated inside a single feature directory. Never add file-level suppression directives (`eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `# noqa`, `# rubocop:disable`, `#[allow(...)]`, `#pragma warning disable`); rule-scoped inline suppressions require a reason comment and are allowed only on external-SDK/generated boundaries.
 3. **Write Behavior-Driven Tests (`agents/rules/testing-anti-patterns.md`):**
-   - Test public contracts (`index.*` / inbound adapters), never `internal/*` implementation details.
-   - Avoid mocking internal domain/application modules; mock only external I/O boundaries.
+   - Test public entry points (`index.*` / `public/*` / inbound handlers), never `internal/*` implementation details.
+   - Avoid mocking internal domain/application/feature modules; mock only external I/O boundaries.
    - Assert concrete outputs, state transitions, and specific error types/messages (no bare `toBeDefined()` or bare `toThrow()`).
-   - Cover `SPEC.md` boundary/edge cases (empty inputs, permissions, date/numeric edges), not just happy paths, and keep each test focused.
-4. **Update Verification Map & Run Single Gate:** Register user-facing routes/commands/selectors in `verification/feature-map.json`, then run:
+   - Cover boundary/failure cases from `SPEC.md` or issue acceptance criteria alongside happy paths, and keep each test focused.
+4. **Run Single Verification Command:** `<Update verification/feature-map.json if E2E-enabled, then run:>`
    ```bash
    <SINGLE_VERIFY_COMMAND>
    ```
 
-## 3. Continuous Hardening (Three-Strike Rule)
+## 4. Continuous Hardening (Three-Strike Rule)
 
-- If a code review or verification failure repeats the same mistake **2 or more times**, promote the rule into a static lint check, test lint rule, or safe wrapper in `infrastructure/` / `core/`.
-- Never modify linter configs, dependency rules, `agents/rules/`, or `verification/` harnesses to weaken checks without explicit human approval.
+- If a code review or verification failure repeats **2 or more times**, promote the rule into a static lint check or safe wrapper in `infrastructure/` / `core/`.
+- Never modify linter configs, dependency rules, `agents/rules/`, or `verification/` to weaken checks without explicit human approval.
