@@ -1,99 +1,69 @@
 ---
 name: clean-code
-version: "1.0.0"
-description: Improve code readability, naming, duplication, and structure using KISS, YAGNI, DRY, and SOLID. Use when refactoring, simplifying, or reviewing code quality.
-metadata:
-  author: "agent-skills-installer"
-  tags:
-    - clean-code
-    - refactoring
-    - code-quality
-    - maintainability
+description: Write readable and maintainable code, resolve code smells, and perform pre-change self-reviews following clean-code principles. Use when writing clean code, resolving code smells, improving naming, functions, conditionals, error handling, or running a clean-code self-review.
 ---
 
 # Clean Code
 
-## Purpose
+## When to Use
 
-Make code easier to understand, safer to change, and cheaper to maintain without unnecessary behavior changes. Do not use for infrastructure setup, dependency installation, deployment configuration, or purely visual styling unless code structure is involved.
+- Designing new modules or splitting functions to write code with clear intent that can be changed safely
+- Resolving code smells such as bloated functions/classes, deep nesting, duplicated logic, or poor naming/error handling
+- Performing a clean-code self-review before committing or reviewing changes
 
-## Prerequisites
+### When NOT to Use (Out of Scope)
 
-- Read access to the target source files and surrounding callers.
-- Project test, type-check, or lint commands when available for verifying behavior preservation.
+- Emergency hotfixes or throwaway spikes where structural cleanup would add unnecessary risk
+- Large-scale refactoring or incremental Seam introduction in hard-to-test legacy code
+- Full Red-Green-Refactor test-driven development cycles
+- Structured code reviews that include a merge-gate decision across an entire diff
 
-## Core Workflow
+## Reference
 
-1. Identify the smallest change that addresses the user's maintainability goal.
-2. State assumptions when behavior preservation, scope, or validation is unclear.
-3. Read nearby code and match existing style, naming, and architecture.
-4. Refactor incrementally; avoid broad rewrites and speculative abstractions.
-5. Remove unused imports, variables, helpers, branches, and comments created by the change.
-6. Validate with the strongest focused local check available.
+For detailed techniques and the "Detection Sign → Fix Action" appendix checklist, see [references/clean-code-techniques.md](references/clean-code-techniques.md).
 
-## Operating Principles
+## Core Philosophy
 
-- Preserve externally observable behavior unless the user explicitly asks for a behavior change.
-- Prefer direct, locally understandable code over clever expressions or framework-like indirection.
-- Implement only what is needed for the current request; do not add extension points for hypothetical future uses.
-- Remove semantic duplication: shared business knowledge, rules, calculations, or decisions. Keep similar-looking code separate when it represents different domain concepts.
-- Apply SOLID only when it reduces real friction such as mixed responsibilities, hard-to-test side effects, invalid inheritance, or broad interfaces.
-- Prefer names that reveal domain meaning and units. Avoid vague names such as `data`, `item`, `result`, `temp`, or `manager` unless the local scope makes the meaning obvious.
-- Use comments to explain why a decision exists, not what the code mechanically does.
+When in doubt, follow this priority order:
 
-## Refactoring Guidance
+1. **Repository Reality First**: Prioritize the target repository's `AGENTS.md`, Linter/Formatter configurations, and established language/project idioms over the heuristics in this skill.
+2. **Readability Above All**: Write code that not only works correctly, but also allows others to understand its intent and modify it safely.
+3. **Kent Beck's Four Rules of Simple Design**: Passes all tests, eliminates duplication of knowledge within the same responsibility/reason to change (avoid merging coincidental structural similarities), expresses design intent, and minimizes the number of elements.
+4. **Boy Scout Rule**: When touching existing code, limit readability improvements to the area around your changes and avoid mixing in unrelated large-scale formatting beyond the review scope.
+5. **Non-Dogmatic Principle (No Over-Engineering)**: Do not apply principles or patterns dogmatically. Abstract only after the same type-branching or reason-to-change duplication appears in multiple places, and do not preemptively create single-implementation interfaces with no planned swap.
 
-Load only the reference needed for the current task:
+## Workflow
 
-- For naming decisions, boolean names, units, and vague-name cleanup, read [naming-conventions.md](references/naming-conventions.md).
-- For extracting functions, inlining weak abstractions, replacing magic numbers, parameter objects, strategy, and dead code cleanup, read [refactoring-patterns.md](references/refactoring-patterns.md).
-- For object-oriented design tradeoffs and when SOLID is or is not worth applying, read [solid-principles.md](references/solid-principles.md).
+### Step 1: Determine Mode, Check Preconditions, and Identify Verification Means
 
-## Validation
+Determine the working mode from the request, and check the target repository's `AGENTS.md`, conventions, and build/lint/formatter/test commands.
 
-Prefer focused verification over broad unrelated checks:
+- **New Implementation Mode**: Follow the existing project's naming, idioms, and layer conventions while separating responsibilities.
+- **Refactoring Mode**: Assume no change to observable external behavior—including specs, tests, error contracts, concurrency, and performance characteristics—and verify that existing tests pass before making changes. If tests are insufficient and a test harness exists, add characterization tests within the task scope first. If no test harness exists or the code cannot be tested without structural changes, do not proceed; confirm with the user or delegate to the `refactoring` skill.
+- **Self-Review Mode**: Read the target code or diff and propose concrete fixes based on the detection signs in [references/clean-code-techniques.md](references/clean-code-techniques.md) (do not modify files).
+- **Order for Mixed Requests**: When asked to add features and refactor at the same time, either clean up first while existing tests pass, or separate the work into distinct steps/commits.
 
-- Unit tests for changed behavior or preserved behavior.
-- Type checks or lint checks for structural refactors.
-- Build checks when the change crosses module boundaries.
-- Manual before/after inspection when automated checks are unavailable.
+### Step 2: Apply Clean Code by Area
 
-If validation cannot be run, state exactly what remains unverified.
+Depending on the issues in the target code, refer to the relevant section in [references/clean-code-techniques.md](references/clean-code-techniques.md). Treat numeric guidelines and language constructs not as absolute rules, but as detection signs (smell indicators) adapted to the target language's idioms.
 
-## Final Response
+- `§1` Naming / `§2` Functions / `§3` Conditionals & Control Flow / `§4` Error Handling & Null Safety
+- `§5` Data, Constants & Types / `§6` Classes & OO Design / `§7` Coupling & Legacy Code / `§8` Layout, Formatting & Comments
 
-Report concisely:
+### Step 3: Self-Review Gate
 
-- What was improved.
-- The main files or code areas changed.
-- What validation was run.
-- Any behavior risk, compatibility concern, or unverified area.
+Before finalizing changes or proposals, audit the following:
 
-## Example
+- Delegate mechanical checks—formatting, unused code, types, lint—to the project's automated tools (Formatter / Linter / Type Checker) and ensure they pass.
+- Self-audit semantic aspects—design intent, naming, separation of responsibilities, over-engineering—against all items in the "Appendix: Self-Review Checklist" in [references/clean-code-techniques.md](references/clean-code-techniques.md) (conditionals, negative conditions, nesting, functions, constants, SRP/OCP/LSP/ISP/DIP, over-engineering, noise).
 
-```python
-# Before: deep nesting and vague naming
-def proc(d):
-    if d is not None:
-        if d.get("active"):
-            return d["val"] * 1.1
-    return 0
+### Step 4: Verify and Report
 
-# After: early return and domain-revealing names
-def calculate_active_total(account: dict | None) -> float:
-    if account is None or not account.get("active"):
-        return 0.0
-    return account["val"] * 1.1
-```
+- **With Code Changes**: Run the repository's defined build, lint, type-check, and scoped test commands and confirm they pass (if running the full test suite is impractical or environment-dependent, state the executed scope; if no test harness exists, state the required verification steps). Concisely report the intent of the changes (Why), the main principles applied, and any remaining risks or future refactoring candidates.
+- **Self-Review Mode (No Changes)**: Build/test execution is not required; concisely report the detection signs, locations, concrete fix proposals, and priorities.
 
-## Limitations
+## Gotchas
 
-- Guide-only skill: does not prescribe language-specific formatter or linter configs; defer to the repository's existing rules.
-- Does not authorize breaking public APIs or changing observable behavior unless explicitly requested.
-
-## Troubleshooting
-
-| Symptom | Cause | Solution |
-| :--- | :--- | :--- |
-| Refactoring breaks callers | Implicit side effects or shared mutable state changed | Revert to the last passing state, add focused unit tests, and refactor in smaller steps |
-| Abstraction feels forced | Merging code that only looks similar superficially | Keep separate domain concepts independent until a true shared rule emerges |
+- **Never Mix Spec Changes and Structural Cleanup**: Do not add features and refactor in the same change step; separate them into distinct steps or commits so all tests pass at every stage.
+- **Never Break Protected Files or Public Contracts**: Do not edit generated files, migrations, lockfiles, or vendored code. Do not rename, change signatures of, or delete public APIs, serialization contracts, or dynamically referenced symbols without checking references across the entire repository or receiving an explicit request.
+- **Never Silently Disable Safeguards**: Do not bypass compiler warnings, lint rules, or failing tests by commenting them out or adding suppression directives. If a third-party constraint or false positive cannot be resolved within scope, do not suppress it silently—explicitly state the reason and report/escalate to the user.
