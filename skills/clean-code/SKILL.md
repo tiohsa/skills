@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: Write readable and maintainable code, resolve code smells, and perform pre-change self-reviews following clean-code principles. Use when writing clean code, resolving code smells, improving naming, functions, conditionals, error handling, or running a clean-code self-review.
+description: Write readable and maintainable code, resolve code smells, and perform pre-change self-reviews following clean-code principles. Use when writing clean code, resolving code smells, improving naming, functions, conditionals, error handling, or running a clean-code self-review. 日本語トリガー例: 「読みやすく書いて」「クリーンコードで実装」「コードスメルを解消」「命名や関数分割を改善」「変更前のセルフレビュー」。
 ---
 
 # Clean Code

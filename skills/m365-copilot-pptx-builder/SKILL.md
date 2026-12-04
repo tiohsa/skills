@@ -1,102 +1,98 @@
 ---
 name: m365-copilot-pptx-builder
-description: Microsoft 365 Copilot（PowerPoint）での .pptx 出力を安定化させるためのテンプレート設計、Notes Steering 設定、入力データ前処理、スライド構成・プロンプト作成を支援する。ユーザーが PowerPoint / .pptx 資料の作成、M365 Copilot 用のテンプレート（.potx / .pptx）構築や互換性チェック修正、Brand Kit や Notes Steering を活用したスライド出力の安定化を求めたときに使用する。
+description: Microsoft 365 Copilot（PowerPoint）での .pptx 出力を安定化させるための構成案・テンプレート設計/監査ガイド・Copilot 実行プロンプトを作成する（.pptx / .potx バイナリの直接生成・編集は行わない）。ユーザーが PowerPoint / .pptx 資料の構成作成、M365 Copilot 用テンプレート（.potx / .pptx）の構築・互換性エラー修復、50枚超の大規模資料や日本語環境での出力安定化（Brand Kit / Notes Steering）を求めたときに使用する。
 ---
+
 # m365-copilot-pptx-builder
 
-Microsoft 365 Copilot（PowerPoint 内の Copilot / Edit with Copilot / Agent Mode）で、デザイン・レイアウト・文章構成が安定した .pptx 資料を出力するための設計・構成・検証スキルです。
-
-## When to Use
-
-- テキスト、企画書、Word / PDF 資料をもとに PowerPoint（.pptx）スライド構成案や Copilot 用プロンプトを作成するとき
-- M365 Copilot 向けの承認済みテンプレート（.potx / .pptx）を新規設計または改修するとき
-- Brand Kit（厳密モード）、Notes Steering、Template Assessment を使ってレイアウト崩れやブランド逸脱を防ぎたいとき
-- 50枚超の大規模資料や日本語環境での出力品質・文字溢れ対策を設計するとき
+This skill outputs **recommendations, slide outlines, template audit guidelines, and Copilot execution prompts** to generate stable `.pptx` presentations with Microsoft 365 Copilot (PowerPoint). The agent itself does not directly generate or edit `.pptx` or `.potx` binary files; all actual file operations are performed by the user in desktop PowerPoint and M365 Copilot.
 
 ## Core Principles
 
-- **サンプルスライド最優先の学習仕様**: Copilot は最初にテンプレート内の完成例（サンプルスライド）からレイアウト構造、プレースホルダー位置・サイズ、情報密度を学習します。サンプルが不足・不完全な場合のみ Slide Master へフォールバックし、汎用レイアウト化や最初のレイアウトの繰り返し選択が発生します。
-- **制御機能の組み合わせ**: テンプレート内の完成サンプル設計に加え、Brand Kit の「Strict brand adherence（厳密モード）」と発表者ノートの「Notes Steering」を組み合わせることで、勝手なレイアウト改変や要素追加を封じます。
-- **文字溢れの事前防止**: Copilot はテキスト長に応じたフォント自動縮小や枠拡張を行わないため、設計段階から情報量を制御し、サンプル自体に文字溢れがない状態を維持します。
+- **Sample-Slide-First Reference Behavior**: Copilot prioritizes layout structure, placeholder placement, and information density from completed `sample slides` in the template, falling back to the Slide Master only when appropriate samples are missing or incomplete.
+- **Combined Control Mechanisms**: In addition to designing `sample slides`, combine Brand Kit's `Strict brand adherence` mode with `Notes Steering` in `speaker notes` to restrict output to approved layouts and prevent adding or removing placeholders.
+- **Preventing Text Overflow Upfront**: Do not rely on Copilot's dynamic font shrinking or box expansion. Keep text volume concise from the design and input stages, and ensure `sample slides` themselves have zero text overflow.
 
-## Steps
+## Workflow
 
-### 1. 入力データとスライド規模の前処理
+Select **Route A** or **Route B** based on the request (when handling everything from template setup to deck generation, proceed in order: **Route B → Route A**).
 
-ユーザーの元資料や要件を確認し、Copilot が安定処理できる単位へ整理します。
+### Route A: Slide Outlines & Copilot Execution Prompts
 
-1. **参照ファイルの単一化**: ファイルから新規作成する場合、一度に参照できるのは 1 ファイルのみ（個人向けは Word のみ、法人向けは Word / PDF および暗号化ドキュメント対応）であるため、情報を 1 つの構造化文書に集約します。
-2. **Word 見出しスタイルの適用**: Word を元ファイルにする場合は 24 MB 未満に収め、標準の「見出しスタイル（見出し 1 / 見出し 2）」で階層化してスライド分割点を明確にします。
-3. **50枚超のセクション分割**: 厳密な枚数指定（例: 「5ページにまとめて」）は反映されない場合があり、50枚を超える大規模・複雑な資料は上限超過やノート品質低下を招くため、章・セクション単位に分割して生成します。
+1. **Input Data Organization & Splitting Strategy**:
+   - **One-File-Per-Run Rule & Splitting Over 50 Slides**: When creating from a file, only one file can be referenced per generation run (supported formats such as Word, PDF, or encrypted documents vary by M365 license, e.g., personal vs. enterprise). For decks exceeding 50 slides or exceeding single-run generation limits/processing load, split the source material into multiple files by chapter or section, generate separately, and manually merge them in PowerPoint afterward.
+   - **Structuring Guidelines**: When using Word as the source, define clear split points using standard Heading styles (`Heading 1` / `Heading 2`) and keep file size under the limit (guideline: under 24 MB). When using PDF or plain text as input, organize chapter headings and bullet hierarchies beforehand.
+   - **Using Unpublished Templates**: If the template is not yet published as a Brand Kit, register it to the Brand Kit first or run Copilot with the existing template file open to avoid conflicting with the single-source-file limit.
+2. **Creating Outlines & Execution Prompts**:
+   - **Concise Text & Locking Japanese Output**: Keep text volume within each placeholder's bounds. Even when creating Japanese decks, recommend writing layout instructions and control prompts in English for stability, while explicitly instructing Copilot to output slide body text in Japanese.
+   - **Re-applying to Existing Slides**: Selecting a Brand Kit alone does not reformat an existing presentation. Output an explicit prompt when re-applying an approved template/Brand Kit to existing slides:
 
-### 2. テンプレート（.potx / .pptx）構築・改修ルールの適用
+     ```text
+     Apply the selected brand template layouts to all existing slides while preserving the slide content.
+     ```
 
-テンプレートの設計やレビューを行う際は、以下の 7 項目をすべて満たすよう指示・修正します。
+### Route B: Template (.potx / .pptx) Design, Audit & Compatibility Fixes
 
-1. **作成環境と形式**: Windows または Mac のデスクトップ版 PowerPoint で作成し、`.pptx` または `.potx` で保存する（Web 版保存によるデザイン欠落、`.ppt`、マクロ付き、パスワード保護ファイルは回避）。
-2. **プレースホルダーの徹底**: 自由配置のテキストボックスではなく、Slide Master から「タイトル」「本文」「画像」「グラフ」「表」などのプレースホルダーを挿入する（単なるテキストボックスは流し込み先として認識されない）。
-3. **プレースホルダー内テキストの扱い**: 枠内の例文はフォント・余白のスタイル見本として整え、「ここに要約を書く」といった指示文は書かない（指示はプロンプトまたは発表者ノートへ記述）。
-4. **テーマ設定とレイアウト命名**: Slide Master でテーマカラーとテーマフォント（見出し・本文）を全マスター・レイアウトに適用し、各レイアウトに役割がわかる明確な英語名（例: `Title Slide`, `Agenda Slide`, `Comparison Slide`）を付ける。
-5. **サンプルスライドの網羅性と 3 段階密度**: パーツ集ではなく 1 枚完結の実用レイアウト完成例として、表紙、アジェンダ、セクション区切り、標準本文、画像、表・グラフ、タイムライン、プロセス図、まとめを網羅し、情報密度の `Light` / `Medium` / `Heavy` の 3 段階を含める。
-6. **編集可能要素と非重複配置**: 表やグラフは画像化せずネイティブの PowerPoint 要素として配置し、グループ化ロックを解除する。要素同士や装飾とプレースホルダーの余白を重ねない。
-7. **制作ガイドの分離**: テンプレートの使い方などの説明スライドはファイル外へ出し、生成プレゼンへの誤混入を防ぐ。
+1. **7-Point Template Design & Audit Checklist**:
+   - **Authoring Environment & Format**: Create in desktop PowerPoint (Windows or Mac) and save as `.pptx` or `.potx` (avoid saving from PowerPoint for the web, `.ppt`, macro-enabled files, or password-protected files).
+   - **Strict Use of Placeholders**: Placeholders for Title, Body, Picture, Chart, Table, etc. must be added from the Slide Master rather than using free-form text boxes.
+   - **Placeholder Text**: Use sample text inside placeholders to demonstrate font and margin styling; place instructions like "Write summary here" in prompts or `speaker notes` instead.
+   - **Theme & Layout Naming**: Apply theme colors and theme fonts (headings/body) across all masters and layouts in Slide Master, and give each layout a clear, role-based English name (e.g., `Title Slide`, `Agenda Slide`, `Comparison Slide`).
+   - **Sample Slide Composition**: Create `sample slides` as complete, self-contained single-slide examples of the layouts actually used (not component catalogs), adding text-density variations only when necessary.
+   - **Editable Elements & Non-Overlapping Layout**: Insert tables and charts as native PowerPoint elements (not images), ungroup and unlock them, and ensure elements, decorations, and placeholder margins do not overlap.
+   - **Separating Guide Slides**: Because Copilot may copy existing slides from the template into the generated output, move usage-guide or instruction slides out of the template file.
+2. **M365 Copilot Control Settings**:
+   - **Brand Kit & Strict Mode**: Select an approved Brand Kit from the PowerPoint Copilot pane (e.g., `+ > Select brand` in current UI). When `Strict brand adherence` is enabled, only approved layouts are used and adding/removing placeholders or creating new layouts is suppressed. (External prerequisite: publishing an official Brand Kit requires tenant admin configuration, and policy propagation may take up to 24 hours.)
+   - **Notes Steering (Speaker Notes Control)**: Write role-specific control rules in each `sample slide`'s `speaker notes` to avoid repeating layout instructions in every prompt (topic and content prompts are still needed separately). For templates used in chapter-split multi-run generation, avoid unconditional `Always include...` rules, which would duplicate cover or closing slides in every run.
 
-### 3. M365 Copilot 制御設定の組み込み
+     ```text
+     # Cover slide example (single-run generation only)
+     Always include this cover slide.
+     Don't modify this slide.
 
-出力の再現性を高めるため、用途に応じて以下の制御設定を提示・適用します。
+     # Body / chart slide example
+     Keep the text minimal.
+     Always use a bar chart, not a pie chart.
 
-- **Brand Kit と厳密モード**: PowerPoint の Copilot ペインで `+ > Select brand` から承認済み Brand Kit を選択します。Brand Manager が `Strict brand adherence` を有効化している環境では、承認済みレイアウトのみが使われ、プレースホルダーの追加・削除や新規レイアウト作成が禁止されます。
-- **Notes Steering（発表者ノート制御）**: 各サンプルスライドのスピーカーノートに平易なルールを記述し、毎回のプロンプト入力を省略します。
+     # Closing slide example (single-run generation only)
+     Always include this slide last.
+     ```
 
-```text
-Always include this cover slide.
-Don't modify this slide.
-Keep the text minimal.
-Always include this slide last.
-Always use a bar chart, not a pie chart.
-```
+   - **Template Assessment (Compatibility Check & Fix)**: Duplicate and back up the template file before fixing, then pass the checker report (`Must fix` / `Suggestion`) to Copilot in PowerPoint. Because Copilot's fixes are best-effort, re-run the checker afterward to confirm all `Must fix` items are resolved.
 
-- **Template Assessment（互換性チェックと自動修復）**: Brand Kit アップロード時や管理画面のチェックレポート（`Must fix` / `Suggestion`）をコピーし、PowerPoint 上の Copilot に以下のプロンプトで自動修復を実行させます。
-
-```text
-Fix the template issues from the checker report, keeping the existing design and slide count:
-[ここにチェック結果を貼り付け]
-```
-
-- **Custom Skills 登録**: 反復利用する構成ルールや生成手順は、OneDrive のスキルフォルダ等に `SKILL.md` として保存し、`+ > Choose skills` から呼び出します。
-
-### 4. スライド構成案・プロンプト作成と最終チェック
-
-実際のスライド構成やプロンプトを出力する際は、以下を徹底します。
-
-1. **既存スライドへの再適用指示**: Brand Kit を選択しただけでは既存スライドの書式は変わらないため、既存資料をテンプレート化する場合は明示的にテンプレート再適用のプロンプトを出します。
-2. **簡潔なテキスト設計**: 文字溢れを防ぐため、1 スライドあたりの文字数を抑え、Notes Steering（`Keep the text minimal.`）と併用します。
-3. **最終人間レビュー項目の明示**: 生成後に「文字溢れ・要素重なり」「数値・ファクトの正確性」「日本語表現の自然さ」を必ず確認するよう案内します。
+     ```text
+     Fix the template issues from the checker report, keeping the existing design and slide count:
+     [Paste checker results here]
+     ```
 
 ## Output Format
 
-ユーザーへの提案・出力時は、依頼内容に応じて以下の形式で整理して回答します。
+Output only the sections needed for the request (**Route A** uses all 1–4; **Route B** uses 1, 2, and 4 by default, adding 3 only when providing a fix prompt).
 
 ```markdown
-## 1. 方針と前提整理
-- **対象タスク**: [新規スライド構成作成 / テンプレート設計・改修 / 互換性エラー修正]
-- **推奨アプローチ**: [セクション分割数、入力ファイル形式、適用すべき制御機能]
+## 1. Strategy & Prerequisites
 
-## 2. テンプレート・制御設定（またはスライド構成案）
-- **適用レイアウト / Notes Steering 指示**: [具体的なレイアウト名とノート指示文]
-- **構成・設計内容**: [スライドごとの見出し・要点・要素指定]
+- **Target Task**: [Slide outline & prompt creation / Template design & audit / Compatibility error fix]
+- **Recommended Approach**: [Section splitting strategy, input file format, control features to apply]
 
-## 3. Copilot 実行プロンプト
-[そのまま Copilot ペインへ貼り付けて実行できる具体的なプロンプト]
+## 2. Template & Control Settings (or Slide Outline)
 
-## 4. 生成後の確認チェックリスト
-- [ ] プレースホルダーからの文字溢れ・デザイン崩れがないか
-- [ ] 数値・固有名詞・ファクトに誤りがないか
-- [ ] 既存スライドへの再適用漏れや不要なガイドスライド混入がないか
+- **Layouts / Notes Steering Rules**: [Specific layout names and speaker-notes instructions]
+- **Structure & Design Details**: [Per-slide headings, key points, and audit findings]
+
+## 3. Copilot Execution Prompt
+
+[Ready-to-paste prompt for the PowerPoint Copilot pane]
+
+## 4. Post-Generation Verification Checklist
+
+- [ ] No text overflow from placeholders or overlapping elements/margins
+- [ ] No unnatural Japanese phrasing or unintended line-break issues
+- [ ] No errors in numbers, proper nouns, or facts
+- [ ] No missed re-application to existing slides, unintended guide slides, or leftover Notes Steering instructions in speaker notes
 ```
 
 ## Gotchas
 
-- **日本語環境での品質差と「デザイン提案」の制限**: Copilot は日本語に対応していますが、現状では英語（`en-US`）が最も出力品質が高く、特に「デザイン提案（Design Suggestions）」機能は公式サポートが `en-US` ロケールのみとされています（他言語では品質が保証されません）。必要に応じて英語指示や手動レイアウト調整を併用してください。
-- **ファクトチェック不可**: Copilot 自体は数値や事実関係の正確性を検証できないため、統計値・金額・日付の人間による最終確認は必須です。
-- **公式 Brand Kit の権限と反映遅延**: 公式 Brand Kit の作成・公開には、管理者設定の「作成制限」と「Enterprise Brand Manager」の 2 条件を満たし、かつ対象セキュリティグループの「所有者」ではなく「メンバー」として追加されている必要があります（ポリシー反映には最大 24 時間かかります）。
+- **Japanese Environment & Design Feature Limits**: Some design assistance features (e.g., Design Suggestions) may be restricted to the `en-US` locale under current M365 support. If layout breaks or feature limits occur in a Japanese environment, combine English layout instructions with manual adjustments in desktop PowerPoint.
+- **M365 Spec & UI Changes**: Copilot UI labels (e.g., `+ > Select brand`), file size and slide count limits, and license-specific capabilities change over updates; verify against the current tenant's specifications.
