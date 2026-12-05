@@ -1,9 +1,9 @@
 ---
 name: error-analysis
-version: "1.0.0"
-description: Analyze errors, interpret stack traces, and perform root cause analysis (RCA / 5 Whys). Use for debugging and incident response.
+description: Use for debugging and incident response to analyze errors, interpret stack traces, and perform root cause analysis (RCA / 5 Whys).
 metadata:
   author: "agent-skills-installer"
+  version: "1.0.0"
   tags:
     - debugging
     - root-cause-analysis
@@ -22,7 +22,11 @@ Provide a systematic process for interpreting error messages, isolating failures
 - Access to the error message, stack trace, or relevant application/system logs.
 - A reproducible test case or environment where the symptom can be observed.
 
-## Basic Analysis Steps
+## Instructions
+
+Read the error message and stack trace, verify reproduction steps, and run a 5 Whys root cause analysis.
+
+### Basic Analysis Steps
 
 1. **Confirm the symptom**: What happened? (error message, behavior)
 2. **Confirm reproduction**: What steps trigger it? (reproducibility)
@@ -64,7 +68,11 @@ Address the root cause instead of applying a surface-level band-aid fix.
 
 Repeat "why?" five times to reach the true cause.
 
-**Example: A server went down**
+See [root-cause-analysis.md](references/root-cause-analysis.md) for details.
+
+## Examples
+
+**Example: 5 Whys for a server outage**
 
 1. **Why?**: A memory exhaustion error occurred.
 2. **Why?**: A specific process consumed a large amount of memory.
@@ -73,8 +81,6 @@ Repeat "why?" five times to reach the true cause.
 5. **Why?**: **The design did not account for data growth.** (root cause)
 
 **Countermeasure**: Introduce pagination and limit the number of records fetched.
-
-See [root-cause-analysis.md](references/root-cause-analysis.md) for details.
 
 ---
 

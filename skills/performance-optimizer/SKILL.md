@@ -1,7 +1,8 @@
 ---
 name: performance-optimizer
-description: Identify bottlenecks in code execution speed, SQL queries, time complexity, and memory usage based on local development measurements, and safely optimize them after obtaining approval for the proposed changes (never connect to remote or production environments). Use when asked for performance optimization, resolving N+1 problems, speeding up slow queries or heavy loops, or local benchmark comparisons. ローカル開発環境での計測に基づき、コードの実行速度、SQLクエリ、計算量、メモリ使用量のボトルネックを特定し、変更案の承認を得たうえで安全に最適化する（リモート・本番環境には接続しない）。パフォーマンス改善、N+1問題の解消、遅いクエリや重いループの高速化、ローカルベンチマーク比較（performance optimization, SQL query tuning, N+1, benchmark）を求められたときに使用する。
+description: Use when optimizing code, SQL queries, N+1 issues, or local benchmarks. Measures locally first and requires approval before edits.
 metadata:
+  author: "agent-skills-installer"
   version: "1.0.0"
   tags:
     - performance
@@ -13,11 +14,16 @@ metadata:
 
 # Performance Optimizer Skill (performance-optimizer)
 
+## Purpose
+
 Optimize bottlenecks in code, SQL queries, I/O, and memory processing with minimal diffs based on reproducible measurements in a local development environment. Prevent unintended modifications through pre-change approval, and ensure specification compliance and safety through invariant verification and local testing.
 
-## Scope and Prerequisites
+## Prerequisites
+
+- A local development environment with read/write access to the target source code and local test suite.
+- Local-only database/API targets (`localhost`, `127.0.0.1`, `::1`, `:memory:`, or `sqlite:`/`file:` URLs).
+- Python 3.9+ to run the bundled `scripts/compare_bench.py` safety checker and benchmark comparator.
 - Match the output language to the user's input language.
-- The helper script `<skill-dir>/scripts/compare_bench.py` (Python 3.9+) resides under this skill directory, not in the target repository's CWD. When using it, first check its arguments and usage with `python3 <skill-dir>/scripts/compare_bench.py --help` (on Windows, `python` or `py -3`) without reading the entire source file.
 
 ## Rules and Prohibitions
 - **Local Environment Only (Highest Priority)**:
@@ -33,12 +39,18 @@ Optimize bottlenecks in code, SQL queries, I/O, and memory processing with minim
 - **One Bottleneck at a Time**: Address the most impactful dominant bottleneck one at a time with minimal diffs.
 - **Preserve Safety and Design**: Do not sacrifice parameterized queries, input validation, exception handling, existing public interfaces, module/layer boundaries, or project lint/type-check/test compliance for speed.
 
-## Workflow
+## Scripts
+
+| Script | Purpose | Key Subcommands | Exit Codes |
+| :--- | :--- | :--- | :--- |
+| [compare_bench.py](scripts/compare_bench.py) | Local-only connection safety checker and deterministic Before/After benchmark comparator (Python stdlib only) | `check` (`--target-url`, `--check-env`), `compare` (`before`, `after`, `--field`, `--unit`, `--format`) | `0` ok, `1` input error, `2` remote target blocked |
+
+## Instructions
 
 ### Phase 1: Measurement & Proposal Formulation (No File Modifications)
 
 #### Step 1: Local Environment Check and Baseline Capture
-1. Before measurements or execution plan retrieval involving DB, API, or network connections, verify local connectivity using `python3 <skill-dir>/scripts/compare_bench.py check --target-url <URL>` or `check --check-env [VAR ...]`. `--check-env` inspects only process environment variables (defaulting to `DATABASE_URL`, `DB_URL`, `REDIS_URL`, `API_BASE_URL`, `TARGET_URL` when arguments are omitted; `.env` is not auto-loaded), with exit codes `0`=OK, `1`=input error, `2`=safety block (including target not found). Abort immediately if a non-local target is detected (can be omitted for pure code/algorithm measurements with no external connections).
+1. Before measurements or execution plan retrieval involving DB, API, or network connections, directly verify that the target URL and relevant process environment variables (such as `DATABASE_URL`, `DB_URL`, `REDIS_URL`, `API_BASE_URL`, `TARGET_URL`) point strictly to an allowed local target under "Rules and Prohibitions". Abort immediately (Fail-Closed) if any non-local or unverified target is detected (can be omitted for pure code/algorithm measurements with no external connections). You can run `run_script("scripts/compare_bench.py", ["check", "--check-env"])` to enforce this check.
 2. Identify the dominant bottleneck from profiling results, execution plans, benchmark numbers, or the target code.
 3. If measurement data or data scale assumptions are insufficient, do not guess and rewrite; confirm the expected record count, target metrics, and local reproduction commands.
 
@@ -61,9 +73,9 @@ Optimize bottlenecks in code, SQL queries, I/O, and memory processing with minim
 
 #### Step 5: Local Verification, Rollback on Anomaly, and Result Report
 1. Run existing tests and boundary tests (empty data, large data, error cases) locally to confirm no specification breakage.
-2. Re-measure under the same local conditions as before (with multiple runs and warmup where possible), and aggregate using `python3 <skill-dir>/scripts/compare_bench.py compare <before> <after>` (specify `--field`, default `duration_ms`, and `--unit`, default `ms`, as needed; see `compare --help` for input format; outputs sample count, P50, P95, mean, min, max, and improvement rate).
+2. Re-measure under the same local conditions as before (with multiple runs and warmup where possible), and directly compare the `<before>` and `<after>` results by calculating sample count, P50, P95, mean, min, max, and improvement rate (`(before - after) / before * 100%`), e.g. via `run_script("scripts/compare_bench.py", ["compare", "before.json", "after.json"])`.
 3. **Rollback on Anomaly or Performance Regression**:
-   - If any existing test fails, or if a regression in the target latency metric (`p50` or `p95`) is detected (`+X% (slower)` in Markdown output, or `improvement_pct < 0` in JSON output), **do not make further ad-hoc fixes on your own**; roll back only the diff applied in Step 4.3 to its original state (if there are unrelated uncommitted changes or in a non-Git environment, do not overwrite the working tree; instead, present the rollback commands).
+   - If any existing test fails, or if a regression in the target latency metric (P50 or P95) is detected (`after > before`, i.e., negative improvement rate), **do not make further ad-hoc fixes on your own**; roll back only the diff applied in Step 4.3 to its original state (if there are unrelated uncommitted changes or in a non-Git environment, do not overwrite the working tree; instead, present the rollback commands).
    - Report the failure cause, observed values, and rollback result, then return to Phase 1 for the next approach.
 4. After verification is complete, report the results using "B. Post-Approval Format".
 
@@ -105,3 +117,31 @@ Match headings and confirmation prompts to the user's input language; for minor 
 #### 3. Remaining Risks and Next Improvement Candidates
 - Expected differences and items to check at production data scale, next priority bottleneck
 ```
+
+## Examples
+
+### Verify Local-Only Target Safety
+
+```python
+run_script("scripts/compare_bench.py", ["check", "--check-env", "--target-url", "http://127.0.0.1:8000"])
+```
+
+### Compare Before and After Benchmark Samples
+
+```python
+run_script("scripts/compare_bench.py", ["compare", "before.json", "after.json", "--field", "duration_ms", "--unit", "ms"])
+```
+
+## Limitations
+
+- **Local-Only**: Never connects to remote, production, staging, or shared development environments; `compare_bench.py` also blocks container names, Docker bridge IPs, and Unix sockets.
+- **Approval Gate**: Cannot edit source, SQL, or config files until the user explicitly approves the Phase 1 proposal.
+- **No Auto-Installation**: Does not install missing profilers or benchmark tools automatically.
+
+## Troubleshooting
+
+| Error / Symptom | Cause | Solution |
+| :--- | :--- | :--- |
+| `compare_bench.py` exits with code `2` | Remote, unverified, or missing URL/env target | Point target URL/env vars to `localhost`, `127.0.0.1`, `::1`, `:memory:`, or `sqlite:`/`file:` |
+| `compare_bench.py` exits with code `1` | Missing file, invalid JSON/CSV, or empty/non-finite samples | Verify input paths, `--field` name, and ensure at least 1 finite numeric sample |
+| Existing tests fail or latency regresses (`after > before`) | Optimization broke an invariant or added overhead | Roll back only the Step 4.3 diff immediately, report observed values, and return to Phase 1 |

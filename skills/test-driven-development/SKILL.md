@@ -1,9 +1,9 @@
 ---
 name: test-driven-development
-version: "1.0.0"
-description: Guide test implementation using the Red-Green-Refactor TDD cycle, unit tests, mocks, and stubs. Use for TDD and test design.
+description: Use for TDD and test design to guide test implementation with Red-Green-Refactor, unit tests, mocks, and stubs.
 metadata:
   author: "agent-skills-installer"
+  version: "1.0.0"
   tags:
     - tdd
     - testing
@@ -21,6 +21,13 @@ Guide a test-first development workflow where failing tests are written before p
 
 - A working test runner for the project's language and framework (e.g., `pytest`, `jest`, `vitest`, `rspec`).
 - Knowledge of the expected inputs, outputs, and edge cases for the feature under test.
+
+## Instructions
+
+1. **Red:** Write the smallest failing test for the next expected behavior using the AAA (Arrange, Act, Assert) pattern and descriptive test names.
+2. **Verify failure:** Run the test suite to confirm the new test fails for the expected reason before writing production code.
+3. **Green:** Write only the minimum production code required to make the failing test pass.
+4. **Refactor:** Clean up duplication and improve structure while keeping all tests passing, then repeat for the next case.
 
 ## TDD Principles
 

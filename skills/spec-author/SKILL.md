@@ -1,6 +1,6 @@
 ---
 name: spec-author
-description: Draft concise, verifiable SPEC.md bounded task specifications with explicit Acceptance Criteria, Non-goals / Out-of-scope, and Constraints before implementation begins. Use whenever the user asks to write a task specification, define acceptance criteria, freeze requirements before coding or implementation planning, or structure a single-PR task for bounded code review.
+description: Use when drafting bounded SPEC.md task specifications with Acceptance Criteria before coding. Do NOT use for cross-service architecture design.
 metadata:
   author: "agent-skills-installer"
   version: "2.1.0"
@@ -13,15 +13,24 @@ metadata:
 
 # spec-author
 
+## Purpose
+
 Draft concise, verifiable `SPEC.md` documents for bounded single-PR coding tasks so implementation agents stay within explicit scope and downstream code reviews have deterministic pass/fail criteria. Settle cross-service architecture or design trade-offs upstream before authoring `SPEC.md`.
 
-## When to Use
+## Prerequisites
+
+- A task description, bug report, or rough feature request with settled upstream cross-service architecture.
+- Optional: workspace access to inspect existing interfaces, error formats, auth middleware, database schemas, and test suites.
+
+## Instructions
+
+### When to Use
 
 - Defining `Goal`, `Non-goals / Out-of-scope`, `Acceptance Criteria`, and `Constraints` from a task description, bug report, or rough request before coding or implementation planning.
 - Converting vague adjectives (such as "fast", "secure", or "intuitive") into observable inputs, outputs, status codes, or thresholds.
 - Splitting an oversized request into bounded, reviewable specification units.
 
-## Workflow
+### Workflow
 
 ### Step 1: Capture Intent and Inspect Context
 
@@ -78,6 +87,22 @@ Output `SPEC.md` in chat without writing files to disk unless the user explicitl
 
 To **freeze** `SPEC.md`, the user confirms any `[ASSUMPTION: ...]` items and locks requirements before implementation planning (or Plan mode) and downstream code review (e.g., `code-review-gate`). If planning reveals new constraints, update `SPEC.md` and re-confirm with the user before coding starts.
 
-## References
+## Examples
 
-See [references/examples.md](references/examples.md) only when examples of completed specs or Bad vs. Good Acceptance Criteria conversions are needed.
+- **Vague request → verifiable Acceptance Criterion:**
+  - *Bad:* "Login should be fast and secure."
+  - *Good:* "Given a valid email and incorrect password, when `POST /auth/login` is called, then the server returns HTTP `401` with `error: invalid_credentials` without logging the password."
+- See [references/examples.md](references/examples.md) when full completed specs or additional Bad vs. Good conversions are needed.
+
+## Limitations
+
+- Guide-only skill scoped to bounded single-PR tasks; cross-service architecture or design trade-offs must be settled upstream.
+- Single-domain tasks exceeding **8** atomic Acceptance Criteria must be split into Phase 1 and Phase 2 (`Non-goals / Out-of-scope`).
+
+## Troubleshooting
+
+| Error / Symptom | Cause | Solution |
+| :--- | :--- | :--- |
+| Unverifiable Acceptance Criteria | Vague adjectives ("fast", "intuitive") or `X or Y` branches | Rewrite each criterion as one observable Given/When/Then outcome |
+| Oversized specification (> 8 ACs) | Multiple domains or phases combined into one spec | Split unrelated domains or defer Phase 2 items to `Non-goals / Out-of-scope` |
+| Open `[ASSUMPTION: ...]` at handoff | Unconfirmed repo conventions or defaults remain | Ask up to 3 focused questions or have the user confirm/remove assumptions before freeze |

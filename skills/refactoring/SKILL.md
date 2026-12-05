@@ -1,9 +1,9 @@
 ---
 name: refactoring
-version: "1.0.0"
-description: Guide incremental code refactoring and code smell removal without changing behavior. Use for code improvement and legacy code work.
+description: Use for code improvement and legacy code work to guide incremental refactoring and code smell removal without changing behavior.
 metadata:
   author: "agent-skills-installer"
+  version: "1.0.0"
   tags:
     - refactoring
     - code-smells
@@ -222,7 +222,7 @@ See [organizing-data.md](references/organizing-data.md) for details.
 
 ---
 
-## Refactoring Workflow
+## Instructions
 
 ### 1. Check Tests
 
@@ -251,6 +251,22 @@ Compare representative boundary cases before and after the change, especially em
 Do not commit automatically. If the user asked for a commit, make one focused commit after tests pass.
 
 ### 5. Repeat
+
+---
+
+## Examples
+
+### Incremental Step-by-Step Refactoring
+
+```bash
+# 1. Confirm baseline tests pass before editing
+pytest tests/test_invoice.py
+
+# 2. Apply a single small refactoring (e.g., Extract Function on print_invoice)
+
+# 3. Re-run tests and check boundary cases (empty items, zero tax, rounding)
+pytest tests/test_invoice.py
+```
 
 ---
 

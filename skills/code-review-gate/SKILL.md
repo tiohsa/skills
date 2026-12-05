@@ -1,9 +1,9 @@
 ---
 name: code-review-gate
-version: "2.0.0"
-description: Execute structured, bounded code reviews to verify acceptance criteria and issue a merge gate. Use when reviewing PRs, git diffs, or re-reviews.
+description: Use when reviewing PRs, git diffs, or re-reviews. Executes structured, bounded code reviews to verify acceptance criteria and issue a merge gate.
 metadata:
   author: "agent-skills-installer"
+  version: "2.0.0"
   tags:
     - code-review
     - quality-gate
@@ -41,7 +41,7 @@ Provide a deterministic, bounded review protocol for AI-generated and human-writ
 - **Constrain Blast Radius:** Restrict reviews and requested fixes strictly to the current diff (`base..head`). Route unrelated refactoring ideas or surrounding improvements to follow-up issues or `TODO.md` so fixers do not overreach and introduce regressions.
 - **Separate Reviewer Context:** Execute reviews in a fresh session/context separate from the implementation session whenever possible, as self-critique within the same context degrades reliability.
 
-## Step-by-Step Review Workflow
+## Instructions
 
 ### Step 1: Lock Scope and Acceptance Criteria
 
@@ -113,6 +113,27 @@ Conclude every review with the structured Review Completion Gate summary based o
 - Deferred Minor (Follow-up Issue / TODO.md): <count or list>
 - Residual Risk: LOW / MEDIUM / HIGH
 - Decision: MERGE / FIX_REQUIRED / ESCALATE
+```
+
+## Examples
+
+### Round 1 Diff Review (`FIX_REQUIRED`)
+
+```markdown
+[Major] Missing authorization check on invoice export endpoint
+- Evidence: `src/routes/invoices.ts:42-58` — `GET /invoices/:id/export` fetches by `id` without verifying `invoice.orgId === session.orgId`.
+- Risk: Violates tenant-isolation Acceptance Criterion (AC-3) and allows cross-tenant data access.
+- Required action: Enforce organization ownership check before returning invoice data.
+- Scope: `src/routes/invoices.ts` authorization guard and a corresponding unauthorized-access test.
+
+### Review Completion Gate
+- Acceptance Criteria: FAIL
+- Required Checks (Tests / CI): PASS
+- Open Blocker: 0
+- Open Major: 1
+- Deferred Minor (Follow-up Issue / TODO.md): 0
+- Residual Risk: MEDIUM
+- Decision: FIX_REQUIRED
 ```
 
 ## Gotchas

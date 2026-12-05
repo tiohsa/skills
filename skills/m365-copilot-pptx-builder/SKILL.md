@@ -1,11 +1,26 @@
 ---
 name: m365-copilot-pptx-builder
-description: Microsoft 365 Copilot（PowerPoint）での .pptx 出力を安定化させるための構成案・テンプレート設計/監査ガイド・Copilot 実行プロンプトを作成する（.pptx / .potx バイナリの直接生成・編集は行わない）。ユーザーが PowerPoint / .pptx 資料の構成作成、M365 Copilot 用テンプレート（.potx / .pptx）の構築・互換性エラー修復、50枚超の大規模資料や日本語環境での出力安定化（Brand Kit / Notes Steering）を求めたときに使用する。
+description: Use when designing PowerPoint (.pptx/.potx) templates, outlines, or Copilot prompts for M365 Copilot. Do NOT use to directly generate or edit binary .pptx/.potx files.
+metadata:
+  author: "skills-maintainers"
+  tags:
+    - powerpoint
+    - m365-copilot
+    - presentation
+    - template-design
 ---
 
 # m365-copilot-pptx-builder
 
+## Purpose
+
 This skill outputs **recommendations, slide outlines, template audit guidelines, and Copilot execution prompts** to generate stable `.pptx` presentations with Microsoft 365 Copilot (PowerPoint). The agent itself does not directly generate or edit `.pptx` or `.potx` binary files; all actual file operations are performed by the user in desktop PowerPoint and M365 Copilot.
+
+## Prerequisites
+
+- Desktop PowerPoint (Windows or Mac) for creating and editing `.pptx` / `.potx` templates.
+- A Microsoft 365 Copilot license enabled for PowerPoint.
+- Tenant administrator configuration if publishing an official organizational Brand Kit (propagation can take up to 24 hours).
 
 ## Core Principles
 
@@ -13,7 +28,9 @@ This skill outputs **recommendations, slide outlines, template audit guidelines,
 - **Combined Control Mechanisms**: In addition to designing `sample slides`, combine Brand Kit's `Strict brand adherence` mode with `Notes Steering` in `speaker notes` to restrict output to approved layouts and prevent adding or removing placeholders.
 - **Preventing Text Overflow Upfront**: Do not rely on Copilot's dynamic font shrinking or box expansion. Keep text volume concise from the design and input stages, and ensure `sample slides` themselves have zero text overflow.
 
-## Workflow
+## Instructions
+
+### Workflow
 
 Select **Route A** or **Route B** based on the request (when handling everything from template setup to deck generation, proceed in order: **Route B → Route A**).
 
@@ -92,7 +109,37 @@ Output only the sections needed for the request (**Route A** uses all 1–4; **R
 - [ ] No missed re-application to existing slides, unintended guide slides, or leftover Notes Steering instructions in speaker notes
 ```
 
-## Gotchas
+## Examples
 
+Use the **Route A** / **Route B** prompt patterns below in the PowerPoint Copilot pane:
+
+- **Re-applying a Brand Kit to existing slides**:
+
+```text
+Apply the selected brand template layouts to all existing slides while preserving the slide content.
+```
+
+- **Fixing template compatibility checker issues**:
+
+```text
+Fix the template issues from the checker report, keeping the existing design and slide count:
+[Paste checker results here]
+```
+
+## Limitations
+
+- Does not directly create, read, or modify binary `.pptx` or `.potx` files; all file edits happen in desktop PowerPoint and M365 Copilot.
 - **Japanese Environment & Design Feature Limits**: Some design assistance features (e.g., Design Suggestions) may be restricted to the `en-US` locale under current M365 support. If layout breaks or feature limits occur in a Japanese environment, combine English layout instructions with manual adjustments in desktop PowerPoint.
 - **M365 Spec & UI Changes**: Copilot UI labels (e.g., `+ > Select brand`), file size and slide count limits, and license-specific capabilities change over updates; verify against the current tenant's specifications.
+
+## Troubleshooting
+
+- **Error**: Cover or closing slides are duplicated across sections in decks over 50 slides.
+  - **Cause**: Unconditional `Always include...` Notes Steering rules were triggered on every chapter-split run.
+  - **Solution**: Remove `Always include...` rules from templates used for multi-run generation and merge cover/closing slides manually afterward.
+- **Error**: Selecting a Brand Kit does not reformat existing slides.
+  - **Cause**: Brand Kit selection alone only affects newly generated content.
+  - **Solution**: Run an explicit Copilot prompt instructing it to apply the selected brand template layouts to all existing slides while preserving content.
+- **Error**: Template compatibility checker still reports `Must fix` items after Copilot repair.
+  - **Cause**: Copilot's template fixes are best-effort and may miss nested or locked elements.
+  - **Solution**: Re-run the compatibility checker after each fix pass and resolve any remaining `Must fix` items manually in desktop PowerPoint Slide Master.

@@ -1,11 +1,25 @@
 ---
 name: implementation-decision-log
-description: Use this skill when implementing from a specification, requirements document, design doc, planning doc, issue, ticket, checklist, or explicit user plan and implementation-time decisions must be preserved in Markdown. Japanese triggers include "仕様書通りに実装", "計画書通りに実装", "この計画を実装して", "specにない判断を残して", "意思決定を記録しながら進めて", "妥協点を全部書いて", "計画から変えたところをログに残して", and requests to capture assumptions, deviations, tradeoffs, gaps, scope changes, validation limits, or compromises while coding. Use when the user wants a reviewable decision log for what was decided during implementation. Do not use for pre-implementation planning docs, simple mechanical edits with no judgment, or general changelogs after the fact.
+description: Use when implementing from a spec, design doc, or plan and runtime decisions must be logged in Markdown (e.g., 仕様書通りに実装, 意思決定を記録). Do not use for pre-implementation plans or changelogs.
+metadata:
+  author: "skills-maintainers"
+  tags:
+    - implementation
+    - decision-log
+    - documentation
+    - specification
 ---
 
 # Implementation Decision Log
 
+## Purpose
+
 Use this skill to keep implementation honest when code is supposed to follow a specification or plan. The goal is to preserve the difference between "what the source document said" and "what had to be decided while building it" so reviewers can see every assumption, compromise, and change instead of reconstructing them from code after the fact.
+
+## Prerequisites
+
+- A source specification, requirements document, design doc, issue, or explicit user plan to implement against.
+- Write access to the target project repository to create and update the Markdown decision log.
 
 ## Activation Check
 
@@ -30,7 +44,9 @@ Meaningful decisions include:
 
 If you are unsure whether something belongs in the log, include it briefly. A short logged decision is cheaper than an invisible assumption.
 
-## Workflow
+## Instructions
+
+### Workflow
 
 1. Identify the project root.
    - Prefer the current repository root.
@@ -93,6 +109,32 @@ When the implementation differs from the source document:
 Use `references/decision-log-template.md` as the canonical Markdown format. Keep the generated document concise but complete: many short entries are better than one polished summary that hides the sequence of decisions.
 
 If the task also uses a planning document, the decision log should complement it. The planning document records intended work before implementation; this log records what changed, emerged, or had to be decided during implementation.
+
+## Examples
+
+```markdown
+### Decision 001: Persist user preferences in existing SettingsStore
+- **Type**: Spec gap
+- **Context**: The specification required saving theme preferences across sessions but did not specify a storage mechanism.
+- **Decision**: Used the existing `SettingsStore` persistence path rather than adding a new config file.
+- **Alternatives considered**: Creating a standalone JSON config file in the user home directory.
+- **Impact / Risk**: Low; aligns with existing project conventions and avoids duplicate config handling.
+- **Review needed**: No (reversible).
+```
+
+## Limitations
+
+- Cannot automatically detect undocumented decisions without comparing the implementation against the source document.
+- If the default log path (`{project_root}/docs/implementation-decisions/`) is gitignored, the log will remain local unless a tracked path is used.
+
+## Troubleshooting
+
+- **Error**: No concrete specification file exists for the task.
+  - **Cause**: The user provided requirements inline in the prompt or across chat messages.
+  - **Solution**: Treat the user's prompt as the source document and record that explicitly in the log header.
+- **Error**: Default log directory `{project_root}/docs/implementation-decisions/` is ignored by `.gitignore`.
+  - **Cause**: Repository ignore rules exclude `docs/` or local decision logs.
+  - **Solution**: Check for an existing tracked decision-record location first; otherwise keep the log at the default path and inform the user of the tracking limitation before finishing.
 
 ## Quality Bar
 

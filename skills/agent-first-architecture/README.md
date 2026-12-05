@@ -17,7 +17,7 @@ AIコーディングエージェントが安全に実装・検証できるリポ
    * 標準Linterで検出可能な項目（`*/internal/*` への直接インポート禁止、空アサーション禁止、アサーション数/テスト長の上限等）を静的Lintでブロック/警告します（エコシステムごとの対応差は明示します）。
    * 意味的な妥当性や境界値・異常系の網羅（ハッピーパス偏重の防止）は、`SPEC.md`（任意）または Issue/PR の受入条件とのトレーサビリティ＋コードレビューで担保します。
 4. **不要な定型ファイルの削減とネイティブ機能優先**
-   * 並列DBテスト分離はフレームワーク標準のトランザクションロールバックやワーカー分離を優先し、`templates/test-support.ts.tmpl` は非トランザクション環境向けのフォールバックとします。
+   * 並列DBテスト分離はフレームワーク標準のトランザクションロールバックやワーカー分離を優先し、`assets/templates/test-support.ts.tmpl` は非トランザクション環境向けのフォールバックとします。
    * 検証コマンドは既存のタスクランナー（`npm run verify` / `make verify` 等）を既定とし、`verification/feature-map.json` と `verify-cli.mjs` は E2E/ブラウザ検証を行う場合の条件付きオプションとします。
 
 ---
@@ -28,15 +28,16 @@ AIコーディングエージェントが安全に実装・検証できるリポ
 skills/agent-first-architecture/
 ├── SKILL.md                             # スキル本体（v2.5.1）
 ├── README.md                            # 本ドキュメント
-└── templates/                           # オンデマンド展開用テンプレート群
-    ├── AGENTS.md.tmpl                   # リポジトリ入口テンプレート（<100行・ルール索引・検証コマンド・三振ルール）
-    ├── rule-template.md                 # スキル側ルール作成雛形（必要時のみ参照）
-    ├── testing-rules.md                 # テストアンチパターン防止ルール雛形（agents/rules/testing-anti-patterns.md用）
-    ├── database-rules.md                # DBマイグレーション・ロック安全・制約境界ルール雛形（DB利用時）
-    ├── logging-and-secrets-rules.md     # 構造化ログ・シークレット保護ルール雛形
-    ├── test-support.ts.tmpl             # 並列テスト分離フォールバック雛形（tests/support/用）
-    ├── feature-map.json                 # 条件付き（E2E用）機能・セレクタ・性能予算台帳雛形
-    └── verify-cli.mjs                   # 条件付き（E2E用）JSONレポート出力ランナー雛形（--help / タイムアウト対応）
+├── assets/
+│   └── templates/                       # オンデマンド展開用テンプレート群
+│       ├── AGENTS.md.tmpl               # リポジトリ入口テンプレート（<100行・ルール索引・検証コマンド・三振ルール）
+│       ├── rule-template.md             # スキル側ルール作成雛形（必要時のみ参照）
+│       ├── testing-rules.md             # テストアンチパターン防止ルール雛形（agents/rules/testing-anti-patterns.md用）
+│       ├── database-rules.md            # DBマイグレーション・ロック安全・制約境界ルール雛形（DB利用時）
+│       ├── logging-and-secrets-rules.md # 構造化ログ・シークレット保護ルール雛形
+│       ├── test-support.ts.tmpl         # 並列テスト分離フォールバック雛形（tests/support/用）
+│       ├── feature-map.json             # 条件付き（E2E用）機能・セレクタ・性能予算台帳雛形
+│       └── verify-cli.mjs               # 条件付き（E2E用）JSONレポート出力ランナー雛形（--help / タイムアウト対応）
 ```
 
 ---

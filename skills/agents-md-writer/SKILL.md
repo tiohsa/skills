@@ -1,6 +1,13 @@
 ---
 name: agents-md-writer
-description: Create, audit, or consolidate repository AGENTS.md instructions for AI coding agents.
+description: Use when creating, auditing, or consolidating repository AGENTS.md instructions for AI coding agents.
+metadata:
+  author: "custom"
+  tags:
+    - agents-md
+    - documentation
+    - repository-setup
+    - coding-agents
 ---
 
 # AGENTS.md Writer
@@ -34,7 +41,7 @@ For one-off implementation guidance that should not be saved in the repo, answer
 - **Concise and within context budgets**: Keep files compact (around 40-120 lines and well under 32 KiB) so any coding agent can read the entire instruction chain without truncation or context bloat.
 - **Living documentation, not a task dump**: Keep persistent repository norms in `AGENTS.md`, and keep transient implementation plans in issues, PRs, or chat.
 
-## Workflow
+## Instructions
 
 1. **Identify the repository root**
    - Prefer the current working directory when it contains `.git`, or use the path specified by the user.

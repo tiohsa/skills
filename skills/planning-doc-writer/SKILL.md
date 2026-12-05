@@ -1,11 +1,27 @@
 ---
 name: planning-doc-writer
-description: Use this skill when a coding task requires investigation, analysis, design notes, implementation planning, or a non-trivial change before editing code, and the reasoning should be preserved in `{project_root}/docs/planning/`. Japanese triggers include "調査してから実装", "実装前に計画を残す", "docs/planningに計画を書いて", "先に設計メモを作って", "調査結果と実装方針をMarkdownに残して", "変更前に分析して計画して", and requests to investigate a bug or feature before patching it. Use when the user asks for plan first, planning docs, design notes, risk/validation notes, or a maintainable pre-implementation record. Do not use for tiny direct edits, ordinary answers, or implementation-decision logs that should record choices made during implementation instead of the pre-work plan.
+description: Use when planning, investigating, or writing design notes before editing code to record plans in docs/planning/.
+metadata:
+  author: "agent-skills-installer"
+  tags:
+    - planning
+    - documentation
+    - design-notes
+    - architecture
+    - workflow
 ---
 
 # Planning Doc Writer
 
-Use this skill to preserve pre-implementation thinking in the project itself. The goal is to make future code changes easier to review by leaving behind a concise record of what was learned, what was decided, and how the implementation will proceed.
+## Purpose
+
+Preserve pre-implementation thinking in `{project_root}/docs/planning/` so future code changes are easier to review. Leaves behind a concise record of what was learned, what was decided, and how the implementation will proceed.
+
+## Prerequisites
+
+- Read access to the target codebase, tests, and existing documentation.
+- Write access to `{project_root}/docs/planning/` (created if absent).
+- The bundled template [planning-template.md](references/planning-template.md).
 
 ## When To Use
 
@@ -17,10 +33,11 @@ Use this skill before editing code when the task involves any of these:
 - Fixing a bug where the root cause needs analysis.
 - User asks to plan, research, investigate, analyze, or document before implementation.
 - User explicitly says the planning document should go under `docs/planning`.
+- Japanese triggers such as "調査してから実装", "実装前に計画を残す", "docs/planningに計画を書いて", "先に設計メモを作って", "調査結果と実装方針をMarkdownに残して", or "変更前に分析して計画して".
 
 For tiny one-line edits, typo fixes, obvious renames, or direct answers with no implementation, do not create a planning document unless the user asks for one.
 
-## Workflow
+## Instructions
 
 1. Identify the project root.
    - Prefer the current working directory when it is the repository root.
@@ -77,3 +94,43 @@ Good updates include:
 - Note any planned step that was intentionally skipped and why.
 
 Do not rewrite the document into a changelog. The planning file should remain a record of the thinking before and during the change.
+
+## Examples
+
+### Creating a Planning File Before Implementation
+
+Target path:
+
+```text
+docs/planning/2026-04-01-auth-token-refresh.md
+```
+
+Abbreviated planning document structure (following [planning-template.md](references/planning-template.md)):
+
+```markdown
+# トークンリフレッシュ処理の修正
+
+日付: 2026-04-01
+ステータス: 計画中
+プロジェクトルート: `/path/to/repo`
+
+## 依頼内容
+期限切れ直前のリフレッシュ競合を調査し、修正方針を計画する。
+
+## 検証方法
+- `pytest tests/test_auth.py`
+```
+
+## Limitations
+
+- Guide-only skill: does not execute code or enforce repository-specific lint/review policies on its own.
+- Not intended for tiny one-line edits, typo fixes, ordinary Q&A, or post-hoc implementation-decision logs.
+- Assumes Japanese is the default language for generated planning documents unless a stronger local convention requires otherwise.
+
+## Troubleshooting
+
+| Error / Symptom | Cause | Solution |
+| :--- | :--- | :--- |
+| Project root is ambiguous | Running from a nested subdirectory or multi-root workspace | Use the nearest parent with `.git`/build files, or the active workspace root, and state the assumption |
+| Filename already exists | Multiple planning docs created on the same day with the same slug | Append `-2`, `-3`, etc. (e.g., `2026-04-01-auth-fix-2.md`) |
+| Project uses a different doc format | Existing repository convention under `docs/planning/` | Match the local convention while preserving the investigation-before-edit spirit |
