@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "skills",
+  "version": "1.0.0",
+  "description": "Collection of reusable AI agent skills for software engineering, architecture, testing, code review, and documentation.",
+  "author": {
+    "name": "tiohsa"
+  },
+  "repository": "https://github.com/tiohsa/skills"
+}
