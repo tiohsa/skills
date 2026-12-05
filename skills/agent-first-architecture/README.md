@@ -13,8 +13,9 @@ AIコーディングエージェントが安全に実装・検証できるリポ
    * **新規プロジェクト（Standard）:** 複数の境界コンテキストやアダプタを持つ案件向けに、4層 Clean Architecture（`infrastructure -> adapters -> application -> domain`、`->` は依存可能方向）と依存方向ガードレールを構築します。
    * **新規プロジェクト（Lite）:** 単一コンテキスト・CLI・シンプルなCRUD向けに、`entry-points -> features/<feature-id> -> core` による機能分割と `*/internal/*` 遮断ルールを構築します。
    * **既存プロジェクト（Brownfield）:** フレームワーク標準構成（Rails `app/`、Next.js `src/app/` 等）を維持したまま、ベースライン固定（Ratchet Mode）で新規機能から段階的に境界を強制します。
-3. **テストアンチパターン対策の適正分離（静的Lint ＋ レビュー）**
+3. **テストアンチパターン対策の適正分離（静的Lint ＋ レビュー）と抑制禁止**
    * 標準Linterで検出可能な項目（`*/internal/*` への直接インポート禁止、空アサーション禁止、アサーション数/テスト長の上限等）を静的Lintでブロック/警告します（エコシステムごとの対応差は明示します）。
+   * ファイル単位の抑制ディレクティブ（`eslint-disable`、`@ts-ignore`、`# noqa` 等）を全面禁止し、外部SDK連携や生成ファイルに限り正当化コメント付きのルール単位インライン抑制を許容します。
    * 意味的な妥当性や境界値・異常系の網羅（ハッピーパス偏重の防止）は、`SPEC.md`（任意）または Issue/PR の受入条件とのトレーサビリティ＋コードレビューで担保します。
 4. **不要な定型ファイルの削減とネイティブ機能優先**
    * 並列DBテスト分離はフレームワーク標準のトランザクションロールバックやワーカー分離を優先し、`assets/templates/test-support.ts.tmpl` は非トランザクション環境向けのフォールバックとします。
@@ -24,20 +25,34 @@ AIコーディングエージェントが安全に実装・検証できるリポ
 
 ## 2. ディレクトリ構成
 
+- **[SKILL.md](SKILL.md)**: スキル本体（v2.5.1）。Step 1 Gate を含む5ステップの手順、前提条件、Non-Goals、制限事項を定義しています。
+- **[references/blueprints-and-toolchains.md](references/blueprints-and-toolchains.md)**: Standard / Lite / Brownfield のディレクトリ設計図、エコシステム別のツール・Lint 対応表、テンプレート一覧をまとめています。
+- **テンプレート群（`assets/templates/`）**:
+  - [AGENTS.md.tmpl](assets/templates/AGENTS.md.tmpl): リポジトリ入口テンプレート（100行未満・ルール索引・検証コマンド・三振ルール）
+  - [rule-template.md](assets/templates/rule-template.md): スキル側ルール作成雛形（必要時のみ参照）
+  - [testing-rules.md](assets/templates/testing-rules.md): テストアンチパターン防止ルール雛形（`agents/rules/testing-anti-patterns.md` 用）
+  - [database-rules.md](assets/templates/database-rules.md): DBマイグレーション・ロック安全・制約境界ルール雛形（DB利用時）
+  - [logging-and-secrets-rules.md](assets/templates/logging-and-secrets-rules.md): 構造化ログ・シークレット保護ルール雛形
+  - [test-support.ts.tmpl](assets/templates/test-support.ts.tmpl): 並列テスト分離フォールバック雛形（`tests/support/` 用）
+  - [feature-map.json](assets/templates/feature-map.json): 条件付き（E2E用）機能・セレクタ・性能予算台帳雛形
+  - [verify-cli.mjs](assets/templates/verify-cli.mjs): 条件付き（E2E用）JSONレポート出力ランナー雛形（`--help` / タイムアウト対応）
+
 ```text
 skills/agent-first-architecture/
 ├── SKILL.md                             # スキル本体（v2.5.1）
 ├── README.md                            # 本ドキュメント
-├── assets/
-│   └── templates/                       # オンデマンド展開用テンプレート群
-│       ├── AGENTS.md.tmpl               # リポジトリ入口テンプレート（<100行・ルール索引・検証コマンド・三振ルール）
-│       ├── rule-template.md             # スキル側ルール作成雛形（必要時のみ参照）
-│       ├── testing-rules.md             # テストアンチパターン防止ルール雛形（agents/rules/testing-anti-patterns.md用）
-│       ├── database-rules.md            # DBマイグレーション・ロック安全・制約境界ルール雛形（DB利用時）
-│       ├── logging-and-secrets-rules.md # 構造化ログ・シークレット保護ルール雛形
-│       ├── test-support.ts.tmpl         # 並列テスト分離フォールバック雛形（tests/support/用）
-│       ├── feature-map.json             # 条件付き（E2E用）機能・セレクタ・性能予算台帳雛形
-│       └── verify-cli.mjs               # 条件付き（E2E用）JSONレポート出力ランナー雛形（--help / タイムアウト対応）
+├── references/
+│   └── blueprints-and-toolchains.md     # 設計図・ツールチェーン対応表・テンプレート解説
+└── assets/
+    └── templates/                       # オンデマンド展開用テンプレート群
+        ├── AGENTS.md.tmpl               # リポジトリ入口テンプレート（<100行）
+        ├── rule-template.md             # スキル側ルール作成雛形
+        ├── testing-rules.md             # テストアンチパターン防止ルール雛形
+        ├── database-rules.md            # DBマイグレーション・制約境界ルール雛形
+        ├── logging-and-secrets-rules.md # 構造化ログ・シークレット保護ルール雛形
+        ├── test-support.ts.tmpl         # 並列テスト分離フォールバック雛形
+        ├── feature-map.json             # 条件付き（E2E用）機能・性能予算台帳雛形
+        └── verify-cli.mjs               # 条件付き（E2E用）JSONレポート出力ランナー雛形
 ```
 
 ---
@@ -66,6 +81,15 @@ gh skill install tiohsa/skills agent-first-architecture
 
 ### パターンC：利用ツールを明示して生成
 > `agent-first-architecture` を使い、Python + FastAPI プロジェクト向けに Ruff + import-linter + Pytest を使ったガードレールと検証基盤を作成してください。
+
+### 実行時の流れ（入力と出力）
+1. **リポジトリ調査と Gate 確認**: プロンプトを実行すると、エージェントがマニフェスト（`package.json` や `pyproject.toml` 等）を調査し、`Discovery Summary (Step 1 Gate)`（選定モード、再利用ツール、追加提案とインストールコマンド、生成予定ファイル）を提示して承認を待ちます。
+2. **承認と基盤生成**: モードやパッケージインストールの可否を承認すると、ディレクトリ境界・静的解析設定・`AGENTS.md`・`agents/rules/`・単一検証コマンドが生成されます。
+3. **カナリア確認と検証**: 意図的な境界違反が Linter で検知されることを確認（カナリアチェック）したうえで、生成された単一検証コマンドが通る状態で完了します。E2E 用ハーネスを有効にした場合は以下で設定を確認できます。
+
+```bash
+node verification/verify-cli.mjs --help
+```
 
 ---
 
