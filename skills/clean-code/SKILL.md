@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: "Use when writing clean code, resolving code smells, or running a pre-change self-review. Improves naming, functions, conditionals, and error handling. 日本語: クリーンコード実装・改善・セルフレビュー。"
+description: "Use when writing clean code, resolving code smells, or running a pre-change self-review. Improves naming, functions, conditionals, and error handling. クリーンコード・実装・改善・セルフレビュー。"
 metadata:
   author: "custom"
   tags:

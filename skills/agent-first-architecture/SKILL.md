@@ -1,12 +1,12 @@
 ---
-name: agent-first-architecture
 description: Use when bootstrapping greenfield Clean Architecture or hardening brownfield repos with dependency boundaries, test-quality lints, AGENTS.md, and verification. 新規・既存リポジトリのガードレール構築時に使用。
 metadata:
     author: custom
     github-path: skills/agent-first-architecture
     github-ref: refs/heads/main
     github-repo: https://github.com/tiohsa/skills
-    github-tree-sha: d37b2c27b8dfdd71685a6f945088101593723a0f
+    github-repo-id: "1135020249"
+    github-tree-sha: de2082f5f03037cfd1225d8693a47a4164a4089e
     tags:
         - architecture
         - clean-architecture
@@ -16,8 +16,8 @@ metadata:
         - verification
         - agents-md
     version: 2.5.1
+name: agent-first-architecture
 ---
-
 # Agent-First Architecture & Guardrail Generator
 
 ## Purpose
