@@ -1,0 +1,9 @@
+# Skill-side starter template for ast-grep rule unit tests (save as rule-tests/<rule-id>-test.yml).
+# Run via: ast-grep test (update fix snapshots with `ast-grep test -U`)
+id: <kebab-case-rule-id>
+valid:
+  - expect(result).toEqual({ status: "active" })
+  - expect(() => parse("")).toThrow(ValidationError)
+invalid:
+  - expect(result).toBeDefined()
+  - expect(() => parse("")).toThrow()

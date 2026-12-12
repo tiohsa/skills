@@ -17,6 +17,33 @@ function clipOutput(text, maxChars = 2000) {
   return `${text.slice(0, half)}${marker}${text.slice(-half)}`;
 }
 
+function parseCommand(raw) {
+  const tokens = [];
+  let current = "";
+  let quote = null;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (quote) {
+      if (ch === quote) {
+        quote = null;
+      } else {
+        current += ch;
+      }
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (/\s/.test(ch)) {
+      if (current.length > 0) {
+        tokens.push(current);
+        current = "";
+      }
+    } else {
+      current += ch;
+    }
+  }
+  if (current.length > 0) tokens.push(current);
+  return tokens;
+}
+
 if (process.argv.includes("--help") || process.argv.includes("-h")) {
   console.log(`Usage: node verification/verify-cli.mjs [--help]
 
@@ -31,6 +58,8 @@ Environment variables (at least one VERIFY_*_CMD is required):
   VERIFY_E2E_CMD           Optional runtime/E2E command (e.g., "npm run test:e2e")
   VERIFY_FAIL_FAST=1       Stop executing remaining steps after the first failure
   VERIFY_STEP_TIMEOUT_MS   Per-step timeout in ms (default: ${DEFAULT_TIMEOUT_MS})
+
+Commands are executed directly without a shell; wrap compound commands in a package script or Makefile target.
 `);
   process.exit(0);
 }
@@ -107,8 +136,9 @@ if (steps.length === 0) {
 
 for (const step of steps) {
   const stepStart = Date.now();
-  const proc = spawnSync(step.cmd, {
-    shell: true,
+  const [bin, ...args] = parseCommand(step.cmd);
+  const proc = spawnSync(bin, args, {
+    shell: false,
     encoding: "utf-8",
     env: process.env,
     timeout: stepTimeoutMs

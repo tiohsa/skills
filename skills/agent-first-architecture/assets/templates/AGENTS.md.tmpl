@@ -12,6 +12,7 @@ Repository operating instructions for AI coding agents and developers. Keep this
   - `<src/adapters/ (Standard) | src/entry-points/ (Lite) | <existing-routes-or-controllers> (Brownfield)>`: Inbound handlers and outbound repository/API implementations.
   - `<src/infrastructure/ (Standard) | src/core/ (Lite) | core/ (Brownfield)>`: Frameworks, DB drivers, DI wiring, and wrapped external SDK/I/O APIs.
   - `<src/contracts/ (optional: multi-runtime schemas & DTOs only)>`: Shared schemas/DTOs; zero imports from features, adapters, or entry-points.
+  - `<rules/, rule-tests/ & sgconfig.yml (optional: ast-grep enabled only)>`: Declarative AST guardrail rules, unit tests, and config for linter gaps and promoted Three-Strike rules.
   - `<verification/ (optional: E2E/browser verification only)>`: `feature-map.json` and `verify-cli`.
 - **Feature Reference:** Before creating a new feature or test, inspect `<path-to-first-implemented-feature>` and follow its structure—do not copy legacy patterns.
 
@@ -24,7 +25,7 @@ Repository operating instructions for AI coding agents and developers. Keep this
 ## 3. Standard Development & Testing Workflow
 
 1. **Confirm Acceptance Criteria First:** For non-trivial changes, confirm `SPEC.md` (if used) or task/issue acceptance criteria and boundary cases before editing code.
-2. **Implement Within Boundaries:** Keep feature changes colocated inside a single feature directory. Never add file-level suppression directives (`eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `# noqa`, `# rubocop:disable`, `#[allow(...)]`, `#pragma warning disable`); rule-scoped inline suppressions require a reason comment and are allowed only on external-SDK/generated boundaries.
+2. **Implement Within Boundaries:** Keep feature changes colocated inside a single feature directory. `<When ast-grep is enabled, prefer ast-grep run for syntax-aware search/refactors and ast-grep scan to check project rules.>` Never add file-level suppression directives (`eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `# noqa`, `# rubocop:disable`, `#[allow(...)]`, `#pragma warning disable`); rule-scoped inline suppressions require a reason comment and are allowed only on external-SDK/generated boundaries.
 3. **Write Behavior-Driven Tests (`agents/rules/testing-anti-patterns.md`):**
    - Test public entry points (`index.*` / `public/*` / inbound handlers), never `internal/*` implementation details.
    - Avoid mocking internal domain/application/feature modules; mock only external I/O boundaries.
@@ -37,5 +38,5 @@ Repository operating instructions for AI coding agents and developers. Keep this
 
 ## 4. Continuous Hardening (Three-Strike Rule)
 
-- If a code review or verification failure repeats **2 or more times**, promote the rule into a static lint check or safe wrapper in `infrastructure/` / `core/`.
-- Never modify linter configs, dependency rules, `agents/rules/`, or `verification/` to weaken checks without explicit human approval.
+- If a code review or verification failure repeats **3 or more times**, promote the rule into a static lint check, an `ast-grep` rule (`rules/*.yml` paired with `rule-tests/*.yml`, if enabled), or a safe wrapper in `infrastructure/` / `core/`.
+- Never modify linter configs, `sgconfig.yml`, `rules/`, `rule-tests/`, dependency rules, `agents/rules/`, or `verification/` to weaken checks without explicit human approval.

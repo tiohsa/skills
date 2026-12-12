@@ -1,0 +1,23 @@
+# Skill-side starter template for declarative ast-grep rules (adapt language, files/ignores, and rule).
+# Validate with: ast-grep test && ast-grep scan
+#
+# Authoring tips:
+# - Relational rules (has / inside / follows / precedes): always set stopBy: end
+#   so traversal does not stop at the immediate neighbor node.
+# - Variadic arguments/statements: use $$$ARGS (e.g., console.log($$$ARGS)).
+# - Comments (e.g., banning file-level suppression directives): match via kind: comment + regex:.
+# - Optional auto-fix: add fix: <replacement> (preview with ast-grep scan -i, apply with ast-grep scan -U).
+id: <kebab-case-rule-id>
+language: <TypeScript | JavaScript | Python | Rust | Ruby | CSharp | Go>
+severity: error
+message: <Explain what is forbidden and point to the approved wrapper or concrete pattern.>
+note: <Optional architectural rationale or reference to agents/rules/*.md>
+files:
+  - <src/**/* or tests/**/*>
+ignores:
+  - <src/infrastructure/logging/**/*>
+rule:
+  any:
+    - pattern: expect($ACTUAL).toBeDefined()
+    - pattern: expect($ACTUAL).toThrow()
+# fix: <optional deterministic replacement using captured $VAR / $$$ARGS>
