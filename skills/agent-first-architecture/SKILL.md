@@ -6,6 +6,7 @@ metadata:
     github-ref: refs/heads/main
     github-repo: https://github.com/tiohsa/skills
     github-repo-id: "1135020249"
+    github-tree-sha: 1434d716973366353e2180ff14e4f1bfcb1444ab
     tags:
         - architecture
         - clean-architecture
