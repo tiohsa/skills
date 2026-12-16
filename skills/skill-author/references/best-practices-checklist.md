@@ -16,7 +16,7 @@
 - [ ] `description` is concise (recommended 50–150 characters, target ≤ 200 characters; hard spec limit 1024), avoids vague filler words, and states what the skill does, when to use it, and when not to use it in third person.
 - [ ] `description` places the trigger (`Use when ...`) within the **first 57–60 characters** so harnesses with truncated skill lists surface activation criteria immediately.
 - [ ] Frontmatter remains clear even if an agent truncates the initial skills list under a tight discovery budget (e.g., 2% context / ~8,000-character list cap).
-- [ ] YAML uses block syntax only (no inline bracket or brace flow collections); `metadata.author` is a quoted string and `metadata.tags` is a block list of 1–5 categorization items.
+- [ ] YAML uses block syntax only (no inline bracket or brace flow collections); `metadata.author` is a quoted string and `metadata.tags` is a block list of 1–5 categorization items (or a quoted comma-separated string when targeting strict string-to-string Agent Skills API uploads).
 
 ## 2. Structure & Context Efficiency
 - [ ] The skill follows Single Responsibility (one cohesive job, not a monolithic "do everything" skill).
@@ -45,7 +45,8 @@
 - [ ] Destructive operations (deletions, force overwrites, external mutations) require explicit human confirmation.
 - [ ] Permission boundaries restrict file, command, and network access to the skill's stated scope; dangerous shell tools are not casually pre-approved in `allowed-tools`.
 - [ ] Never read, reference, or instruct access to agent-internal configuration directories (which may contain API keys or personal settings); pass configuration explicitly via parameters or environment variables.
-- [ ] No hardcoded secrets or PII exist in any file, and outputs redact sensitive values with `<REDACTED>`.
+- [ ] No hardcoded secrets, PII, or host-specific local absolute paths (e.g., paths containing usernames) exist in any file, and outputs redact sensitive values with `<REDACTED>`.
+- [ ] No invisible, zero-width, or bidirectional (bidi) Unicode smuggling characters exist in any skill file.
 - [ ] Retry or exploration loops have explicit stop conditions to prevent uncontrolled agent behavior.
 
 ## 5. Deduplication, Utility & Testing

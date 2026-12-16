@@ -1,6 +1,6 @@
 ---
 name: skill-author
-description: Use when creating, converting, or auditing SKILL.md agent skills and references. Do not use for one-off prompts or README edits.
+description: Use when creating or auditing SKILL.md agent skills, or converting prompts into skills. Do not use for one-off prompts or README edits.
 metadata:
   author: "skills-maintainers"
   tags:
@@ -20,7 +20,6 @@ Design, author, and audit portable AI agent skills (`SKILL.md`, `references/`, `
 
 - A target workflow, prompt, or existing `SKILL.md` to create, convert, or audit.
 - Optional: Read access to existing workspace skills to check for trigger or responsibility overlap (deduplication).
-- Optional: `skillevaluator` CLI installed in the environment if static validation is requested.
 
 ## Instructions
 
@@ -69,19 +68,19 @@ Determine which mode matches the user's request:
 2. Draft `description` (recommended **50–150 characters**, max 200 for optimal progressive disclosure, spec ceiling 1024):
    - Place the primary trigger (`Use when ...`) within the **first 57–60 characters** so harnesses with truncated skill lists still surface when to activate the skill.
    - Write in third person, avoid vague filler words, and include explicit non-trigger boundaries (`Do not use for ...`) to prevent false activation.
-3. Recommend `metadata.author` (quoted string) and `metadata.tags` (block YAML list of 1–5 items) for catalog discoverability.
+3. Recommend `metadata.author` (quoted string) and `metadata.tags` (block YAML list of 1–5 items) for catalog discoverability. Note: when targeting strict Agent Skills API uploads (e.g., Claude API / OpenAI Skills API) that require a string-to-string `metadata` map, format all `metadata` values as quoted strings (e.g., comma-separated tags).
 4. Plan file separation so `SKILL.md` stays well under 500 lines and every auxiliary file is linked one level deep with clear "when to read" guidance.
 
 ##### Step A3: Generate Skill Files
 Follow `references/skill-template-examples.md` and enforce all rules below:
-- **YAML Frontmatter**: Place `name` and `description` first, followed by `metadata` (`author` and `tags`). Use block YAML only (no flow-style inline arrays or maps); quote scalar metadata values as strings and format `metadata.tags` as a block list.
+- **YAML Frontmatter**: Place `name` and `description` first, followed by `metadata` (`author` and `tags`). Use block YAML only (no flow-style inline arrays or maps); quote scalar metadata values as strings and format `metadata.tags` as a block list (or a quoted comma-separated string when targeting strict string-to-string Agent Skills API uploads).
 - **Recommended Sections**: Structure `SKILL.md` with `## Purpose`, `## Prerequisites`, `## Instructions` (containing guardrails, workflow, and output format), `## Examples` (with fenced code blocks), `## Limitations`, and `## Troubleshooting` (Error/Cause/Solution table).
 - **Imperative Workflows & Fallbacks**: Write explicit step-by-step instructions, decision trees for branching logic, clear fallback handling for missing inputs or unavailable tools, and a concrete output template.
 - **Portability & Paths**: Use forward slashes (`/`) for all paths; never use Windows-style path separators. Avoid time-sensitive assumptions and maintain consistent terminology.
 - **Scripts & Long References**: If `scripts/` are included, instruct the agent to run `--help` first as a black box rather than reading full source code, and document required dependencies explicitly. Add a Table of Contents at the top of any `references/` file exceeding 100 lines.
 
 ##### Step A4: Self-Audit & Evaluation Output
-Before presenting the final output, verify all generated files against `references/best-practices-checklist.md` and fix any violations. When `skillevaluator` is available in the environment and files exist on disk, run `skillevaluator tier1 --no-llm -r cli <skill-path>` to verify static, security, schema, quality, and harness checks without generating report artifacts. Always deliver:
+Before presenting the final output, verify all generated files against `references/best-practices-checklist.md` (covering schema, quality, security, PII/local-path hygiene, Unicode safety, and harness compatibility) and fix any violations. Always deliver:
 1. **Directory Tree**
 2. **Complete File Contents** (`SKILL.md` and any auxiliary files)
 3. **Compliance Summary** (frontmatter constraints, line count, 1-level references, path portability, security guardrails)
@@ -128,7 +127,7 @@ See `references/skill-template-examples.md` for the full minimal skeleton, compl
 ## Limitations
 
 - Operates in read-only chat output mode by default; does not create or overwrite workspace files unless explicitly instructed.
-- Performs static authoring and checklist auditing rather than live LLM evaluation runs unless external evaluation tools (such as `skillevaluator`) are invoked by the user.
+- Performs static authoring and checklist auditing rather than live LLM evaluation runs.
 - Rejects monolithic multi-workflow skill requests at the Scope Gate and proposes splitting them into single-responsibility skills.
 
 ## Troubleshooting
