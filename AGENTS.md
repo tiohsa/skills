@@ -1,65 +1,49 @@
 # AGENTS.md
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+このリポジトリは再利用可能な AI エージェントスキル集です。変更時は以下の構成・規約・境界に従って作業してください。
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+## プロジェクト概要と構成
+- **目的**: ソフトウェア開発・設計・テスト・コードレビュー・ドキュメント作成向けの AI エージェントスキル集（`plugin.json` で管理される `skills` プラグイン、v2.0.0）。ビルド対象コードはなく、Markdown とテンプレート資産で構成される。
+- **ディレクトリ構成**:
+  - `plugin.json`: プラグインのメタデータ（名称・バージョン・リポジトリ情報）。
+  - `skills/<skill-name>/`: 各スキルの独立ディレクトリ（kebab-case）。
+    - `SKILL.md`: スキル本体（必須）。YAML フロントマターとエージェント向け手順。
+    - `README.md`: 人間向けの日本語概要・使い方（任意、大半のスキルに配置）。
+    - `references/`: 詳細ガイド・チェックリスト・テンプレート（任意、オンデマンド参照）。
+    - `assets/`: 静的テンプレートや設定雛形（任意、例: `skills/agent-first-architecture/assets/templates/`）。
+    - `scripts/`: 決定的な検証や外部処理が必要な場合のみ配置する補助スクリプト（任意）。
+  - `skills/*-reports/`: 評価ツールが生成するレポート出力先（手動編集しない）。
 
-## 1. Think Before Coding
+## スキル作成・編集規約
+- スキルの新規作成・監査は `skills/skill-author/SKILL.md` の基準に従う。
+- **ディレクトリと命名**: ディレクトリ名と `SKILL.md` フロントマターの `name` を一致させ、小文字英数字とハイフンのみ（64文字以内）にする。
+- **フロントマター**: `name` と `description` を先頭に置き、`description` は三人称で発動条件（`Use when ...`）と非発動境界（`Do not use for ...`）を簡潔に明記する。
+- **段階的開示（Progressive Disclosure）**: `SKILL.md` 本体は 500 行未満に収め、長い仕様・チェックリスト・テンプレートは `references/` や `assets/` へ分離し、`SKILL.md` から 1 階層で直接リンクする（孤立ファイルを作らない）。
+- **言語とパス表記**: `SKILL.md` と `references/` は原則英語、`README.md` は日本語で記述する。パス区切りは常に `/` を使用し、環境依存のローカルパスを含めない。
+- **ツール非依存性**: 特定エージェントの独自コマンド・フロントマター・設定ディレクトリへの依存をスキル本文に埋め込まない。
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+## 検証・コマンド
+- リポジトリ管理のビルド設定（`package.json`、`Makefile`、`pyproject.toml`）や CI ワークフローは未構成。
+- ローカルの Python 仮想環境（`.venv`、Git 管理外）または `PATH` に `skillevaluator` が導入されている場合、以下の静的検証を実行できる:
+  - Tier 1 一括検証: `.venv/bin/skillevaluator tier1 skills/<skill-name>`（または `skillevaluator tier1 skills/<skill-name>`）
+  - 個別チェック: `.venv/bin/skillevaluator quality-check skills/<skill-name>` / `security-scan` / `pii-scan` / `harness-check`
+- ツール未導入時やドキュメントのみの変更時は、手動で次を確認する: フロントマター妥当性、`SKILL.md` の 500 行制限、`references/`・`assets/` への相対リンク切れがないこと、既存スキルとのトリガー重複がないこと。
 
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+## 作業方針（基本行動原則）
+- **実装前に考える**: 仮定を明示し、曖昧さや複数の解釈がある場合は推測せず確認する。より単純な方法があれば提案する。
+- **シンプルさ優先**: 依頼されていない機能・抽象化・過剰な構成・不要な設定を追加しない。
+- **最小限の差分（Surgical Changes）**: 依頼に直接関係する箇所のみ変更し、無関係なスキルや既存文言・整形を勝手に書き換えない。自分の変更で不要になった参照のみ整理する。
+- **目標駆動と検証**: 変更ごとに成功条件・検証基準を明確にし、確認してから完了とする。
 
-## 2. Simplicity First
+## 保護ファイルとエスカレーション境界
+- **手動編集しない**: `skills/*-reports/` 配下の生成レポート（`skillevaluator-tier1.html` / `.json` 等）。
+- **機密情報の禁止**: API キー・トークン・個人情報（PII）・端末固有の絶対パスをコミットしない。
+- **実行前に必ず確認する操作**:
+  - 既存スキルの削除・リネーム、または `plugin.json` のバージョン・メタデータ変更
+  - 破壊的なファイル操作・Git 操作
+  - 評価レポートや `.gitignore` 対象外の一時生成物をコミット対象に含める操作
 
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+## PR・レビュー観点
+- 既存スキル（`skills/*/SKILL.md`）とのトリガー条件・責務の重複がないか
+- ツール固有の前提やローカルパス・機密情報が混入していないか
+- `SKILL.md` と `README.md`・`references/` の内容・リンクに不整合がないか
