@@ -6,8 +6,8 @@ Red-Green-Refactor サイクルに基づき、プロダクションコードよ�
 
 このディレクトリには、AIコーディングエージェント向けの `test-driven-development` スキル定義とテスト設計リファレンスが含まれています。
 
-- **[SKILL.md](SKILL.md)**: スキルの目的、前提条件、基本手順（Red / 失敗確認 / Green / Refactor）、TDD の 3 原則、AAA パターン、命名規約、モック・スタブの基本、FIRST 原則、テストピラミッド、制約事項、トラブルシューティングを定義しています（英語）。
-- **[references/unit-testing.md](references/unit-testing.md)**: AAA パターンによるテスト構造、アサーション、テストの分類、言語別フレームワークをまとめています（日本語）。
+- **[SKILL.md](SKILL.md)**: スキルの目的、前提条件、基本手順（既存規約の確認 / Red・バグ再現 / 失敗確認 / Green・回帰確認 / Refactor）、テスト実行不可時の扱い、TDD の 3 原則、AAA パターン、命名規約の優先順位、モック境界基準、制約事項、トラブルシューティングを定義しています（英語）。
+- **[references/unit-testing.md](references/unit-testing.md)**: AAA パターンによるテスト構造、アサーション、テストの分類、言語別フレームワーク、FIRST 原則、テストピラミッドをまとめています（日本語）。
 - **[references/mocking.md](references/mocking.md)**: テストダブルの種類（Mock / Stub / Spy / Fake / Dummy）と使い分け、言語別ライブラリをまとめています（日本語）。
 - **[references/test-patterns.md](references/test-patterns.md)**: フィクスチャ、パラメータ化テスト、ファクトリーパターン、テストヘルパー等のテスト設計パターンをまとめています（日本語）。
 

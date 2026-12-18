@@ -8,6 +8,7 @@
 - [アサーション](#アサーション)
 - [テストの分類](#テストの分類)
 - [言語別フレームワーク](#言語別フレームワーク)
+- [テスト設計の原則（FIRST / テストピラミッド）](#テスト設計の原則first--テストピラミッド)
 
 ---
 
@@ -222,3 +223,28 @@ end
 | should_結果_when_条件 | `should_return_error_when_email_invalid` |
 | 機能_状態_期待結果 | `create_user_with_duplicate_email_raises_error` |
 | given_when_then | `given_valid_user_when_login_then_returns_token` |
+
+---
+
+## テスト設計の原則（FIRST / テストピラミッド）
+
+### FIRST 原則
+
+| 原則 | 説明 |
+|------|------|
+| **F**ast（高速） | 素早く実行できる |
+| **I**ndependent（独立） | テスト同士が互いに依存しない |
+| **R**epeatable（再現可能） | どの環境でも同じ結果を返す |
+| **S**elf-validating（自己検証可能） | 成功・失敗が明確に判定できる |
+| **T**imely（適時） | プロダクションコードより先に書く |
+
+### テストピラミッド
+
+```
+        /\
+       /  \     E2E テスト（少数）
+      /----\
+     /      \   統合テスト（中程度）
+    /--------\
+   /          \ ユニットテスト（多数）
+```
