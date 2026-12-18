@@ -1,6 +1,6 @@
 ---
 name: refactoring
-description: Use for code improvement and legacy code work to guide incremental refactoring and code smell removal without changing behavior.
+description: Use for code improvement and legacy code work to guide incremental refactoring and code smell removal without changing behavior. Do not use for feature additions or behavior-changing bug fixes.
 metadata:
   author: "agent-skills-installer"
   version: "1.0.0"
@@ -20,21 +20,21 @@ Provide techniques for improving internal code structure without changing extern
 ## Prerequisites
 
 - Read access to the target code and its callers.
-- An automated test suite or reproducible input/output checks to verify behavior preservation.
+- An automated test suite or reproducible input/output checks to verify behavior preservation, plus any project-configured static or build checks (`typecheck`, `lint`, `build`).
 
 ## Refactoring Principles
 
 ### Basic Rules
 
 1. **Proceed in small steps** - Do not make large changes all at once
-2. **Keep tests passing** - Tests should pass before and after refactoring
+2. **Keep tests and checks passing** - Tests and configured static/build checks should pass before and after refactoring
 3. **Do not change behavior** - Externally visible behavior stays the same, including edge cases and output formatting
 4. **One change at a time** - Do not mix multiple changes
 
 ### When to Refactor
 
 - Clean up existing code before adding a feature
-- Improve the structure that caused a bug while fixing it
+- Improve the structure that caused a bug while fixing it (keep the structural refactoring and the behavior-changing bug fix in separate steps)
 - Address issues found during code review
 - When understanding the code takes too long
 
@@ -59,198 +59,65 @@ Signals that refactoring may be needed. See [code-smells.md](references/code-sme
 
 ## Key Refactoring Techniques
 
-### Extract Function
+Select the smallest technique that addresses the code smell; see the reference guides for Before/After examples and step-by-step mechanics.
 
-Split a long function.
-
-```python
-# Before
-def print_invoice(invoice):
-    print("========== Invoice ==========")
-    print(f"Customer: {invoice.customer}")
-    print(f"Amount: {invoice.amount}")
-
-    # Calculate total with tax
-    tax = invoice.amount * 0.1
-    total = invoice.amount + tax
-    print(f"Tax: {tax}")
-    print(f"Total: {total}")
-    print("=============================")
-
-# After
-def print_invoice(invoice):
-    print_header()
-    print_customer(invoice.customer)
-    print_totals(invoice.amount)
-    print_footer()
-
-def print_header():
-    print("========== Invoice ==========")
-
-def print_customer(customer):
-    print(f"Customer: {customer}")
-
-def print_totals(amount):
-    tax = calculate_tax(amount)
-    total = amount + tax
-    print(f"Amount: {amount}")
-    print(f"Tax: {tax}")
-    print(f"Total: {total}")
-
-def calculate_tax(amount):
-    return amount * 0.1
-
-def print_footer():
-    print("=============================")
-```
-
-See [composing-methods.md](references/composing-methods.md) for details.
+| Technique | When to Use | Reference |
+| :--- | :--- | :--- |
+| **Extract Function** | Split a long or multi-responsibility function | [composing-methods.md](references/composing-methods.md) |
+| **Move Function** | Relocate a function to the class or module whose data it uses most | [moving-features.md](references/moving-features.md) |
+| **Replace Conditional with Lookup Table** | Each branch selects a simple value or function and polymorphism would add unnecessary structure | [simplifying-conditionals.md](references/simplifying-conditionals.md) |
+| **Replace Conditional with Polymorphism** | Multi-branch type switching with distinct behavior across multiple call sites | [simplifying-conditionals.md](references/simplifying-conditionals.md) |
+| **Replace Primitive with Object** | Primitive values carry domain validation or formatting rules | [organizing-data.md](references/organizing-data.md) |
 
 ---
 
-### Move Function
+## Guardrails
 
-Move a function to the appropriate class.
-
-```python
-# Before: calculateDistance is in the Account class
-class Account:
-    def calculate_distance(self, point1, point2):
-        return math.sqrt((point2.x - point1.x)**2 + (point2.y - point1.y)**2)
-
-# After: moved to the Point class
-class Point:
-    def distance_to(self, other):
-        return math.sqrt((other.x - self.x)**2 + (other.y - self.y)**2)
-```
-
-See [moving-features.md](references/moving-features.md) for details.
-
----
-
-### Replace Conditional with Polymorphism
-
-Replace conditional branching with polymorphism.
-
-```python
-# Before
-def calculate_shipping(order):
-    if order.shipping_type == "standard":
-        return order.weight * 1.5
-    elif order.shipping_type == "express":
-        return order.weight * 3.0 + 500
-    elif order.shipping_type == "overnight":
-        return order.weight * 5.0 + 1000
-
-# After
-class ShippingStrategy(ABC):
-    @abstractmethod
-    def calculate(self, order): ...
-
-class StandardShipping(ShippingStrategy):
-    def calculate(self, order):
-        return order.weight * 1.5
-
-class ExpressShipping(ShippingStrategy):
-    def calculate(self, order):
-        return order.weight * 3.0 + 500
-
-class OvernightShipping(ShippingStrategy):
-    def calculate(self, order):
-        return order.weight * 5.0 + 1000
-```
-
-See [simplifying-conditionals.md](references/simplifying-conditionals.md) for details.
-
----
-
-### Replace Conditional with Lookup Table
-
-Use a lookup table when each branch selects a simple value or function and polymorphism would add unnecessary structure.
-
-```python
-# Before
-def discount_rate(customer_type):
-    if customer_type == "regular":
-        return 0
-    elif customer_type == "member":
-        return 0.05
-    elif customer_type == "vip":
-        return 0.1
-    return 0
-
-# After
-DISCOUNT_RATES = {
-    "regular": 0,
-    "member": 0.05,
-    "vip": 0.1,
-}
-
-def discount_rate(customer_type):
-    return DISCOUNT_RATES.get(customer_type, 0)
-```
-
-See [simplifying-conditionals.md](references/simplifying-conditionals.md) for details.
-
----
-
-### Replace Primitive with Object
-
-Replace primitive values with objects.
-
-```python
-# Before
-phone_number = "03-1234-5678"
-
-def format_phone(number):
-    return number.replace("-", " ")
-
-# After
-class PhoneNumber:
-    def __init__(self, number):
-        self._number = number
-
-    def format(self):
-        return self._number.replace("-", " ")
-
-    @property
-    def area_code(self):
-        return self._number.split("-")[0]
-```
-
-See [organizing-data.md](references/organizing-data.md) for details.
+- **Preserve Public Contracts**: Do not change exported function signatures, public types/classes, error types, endpoints, CLI arguments, log formats, or serialized schemas unless explicitly requested.
+- **Keep Diffs Focused**: Do not mix formatting-only changes, unrelated cleanups, feature work, or bug fixes into a refactoring step.
+- **Avoid Premature Abstraction**: Do not introduce new classes, layers, or helpers for one-off logic unless it clearly improves readability or eliminates real duplication. Prefer lookup tables or guard clauses over polymorphism when branch differences are simple.
+- **Stop & Escalate**: Stop and ask the user if tests are missing for high-risk logic whose behavior cannot be safely inferred, the same step fails twice, or the change requires modifying public interfaces.
 
 ---
 
 ## Instructions
 
-### 1. Check Tests
+### 1. Run Baseline Verification
+
+Inspect the target code's callers and public boundaries (exports and external references) before making edits.
 
 ```bash
-# Confirm that tests pass using the project's existing test command
+# Confirm that tests and any project-configured static/build checks pass before editing
 # Examples: pytest tests/, npm test, pnpm test, bundle exec rspec
 <project-test-command>
+# If configured: typecheck / lint / build
+<project-typecheck-lint-build-commands>
 ```
 
-If tests are missing, capture current behavior with narrow characterization tests or input/output examples before changing code.
+If tests are missing, capture current behavior with narrow characterization tests or input/output examples before changing code. If you add characterization tests, verify they pass before starting refactoring (keep test additions and structural edits in separate steps).
 
 ### 2. Apply a Small Change
 
-Apply only one refactoring.
+Apply only one structural refactoring step at a time within the requested scope.
 
-### 3. Run Tests Again
+### 3. Re-run Verification
 
 ```bash
 <project-test-command>
+# If configured: typecheck / lint / build
+<project-typecheck-lint-build-commands>
 ```
 
-Compare representative boundary cases before and after the change, especially empty collections, default branches, rounding, ordering, whitespace, and serialized output. If any test or validation fails, revert the last step immediately and isolate the cause before continuing.
+Compare representative boundary cases before and after the change, especially empty collections, default branches, rounding, ordering, whitespace, and serialized output. If any test, typecheck, lint, or build check fails, revert the last step immediately and isolate the cause before continuing.
 
 ### 4. Commit Only When Requested
 
-Do not commit automatically. If the user asked for a commit, make one focused commit after tests pass.
+Do not commit automatically. If the user asked for a commit, make one focused commit after all checks pass.
 
-### 5. Repeat
+### 5. Repeat Until Done — or Stop & Escalate
+
+- **Done**: Stop when the requested target (or in-scope code smell) is resolved and all configured checks (tests, typecheck, lint, build) pass. Leave unrelated code untouched.
+- **Stop / Escalate**: Stop and ask the user if any condition in `Guardrails > Stop & Escalate` is met.
 
 ---
 
@@ -259,13 +126,15 @@ Do not commit automatically. If the user asked for a commit, make one focused co
 ### Incremental Step-by-Step Refactoring
 
 ```bash
-# 1. Confirm baseline tests pass before editing
+# 1. Confirm baseline tests and static/build checks pass before editing
 pytest tests/test_invoice.py
+# If configured in the project: mypy src/ && ruff check src/
 
 # 2. Apply a single small refactoring (e.g., Extract Function on print_invoice)
 
-# 3. Re-run tests and check boundary cases (empty items, zero tax, rounding)
+# 3. Re-run tests, static/build checks, and boundary cases (empty items, zero tax, rounding)
 pytest tests/test_invoice.py
+# If configured in the project: mypy src/ && ruff check src/
 ```
 
 ---
@@ -289,3 +158,4 @@ pytest tests/test_invoice.py
 | :--- | :--- | :--- |
 | Tests fail after a step | Behavior changed unintentionally or hidden dependency broke | Revert the step, inspect boundary inputs/side effects, and re-apply in smaller increments |
 | No existing tests | Legacy module lacks test harness | Add narrow characterization tests capturing current inputs/outputs before editing |
+| Same step fails twice or public API is affected | Hidden coupling, unclear legacy behavior, or breaking-change boundary reached | Revert the step, stop refactoring, and report the constraint and options to the user |
