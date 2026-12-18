@@ -85,6 +85,8 @@ Before finalizing, verify every check:
 
 Output `SPEC.md` in chat without writing files to disk unless the user explicitly asks to save a file or provides a target path (if writing to disk, check whether the file already exists before overwriting).
 
+Keep inline `[ASSUMPTION: ...]` tags in `SPEC.md` for context, and when any remain, list all unresolved `[ASSUMPTION: ...]` items as a bulleted summary at the end of the chat output.
+
 To **freeze** `SPEC.md`, the user confirms any `[ASSUMPTION: ...]` items and locks requirements before implementation planning (or Plan mode) and downstream code review (e.g., `code-review-gate`). If planning reveals new constraints, update `SPEC.md` and re-confirm with the user before coding starts.
 
 ## Examples
