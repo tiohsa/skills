@@ -24,11 +24,13 @@ Guide a test-first development workflow where failing tests are written before p
 
 ## Instructions
 
-1. **Discover conventions and test command:** Inspect project configuration (e.g., `pyproject.toml`, `package.json`, `Makefile`) and existing test files to identify the test runner command and existing test naming/structure conventions. Follow existing repository conventions first.
-2. **Red:** Write the smallest failing test for the next expected behavior using the AAA (Arrange, Act, Assert) pattern. For bug fixes, write a failing test that reproduces the bug before changing production code. Consult [unit-testing.md](references/unit-testing.md) for assertions/test categories and [mocking.md](references/mocking.md) when isolating external boundaries.
-3. **Verify failure:** Run the test command to confirm the new test fails for the expected reason before writing production code. If tests cannot be executed in the current environment, stop before Step 4 (do not write production code or claim pass/fail)—explicitly report that tests were not run, provide the exact test command, and ask the user to confirm the Red state or approve proceeding.
-4. **Green:** Write only the minimum production code required to make the failing test pass, then run both the new test and related existing tests to verify no regressions.
-5. **Refactor:** Remove duplication and improve structure without changing external behavior while keeping the relevant test suite passing, then repeat for the next requirement. When tests need fixtures, parameterized cases, or test data factories, consult [test-patterns.md](references/test-patterns.md).
+1. **Discover conventions, guardrails, and commands:** Inspect `AGENTS.md` and `agents/rules/testing-anti-patterns.md` first (when present, they take precedence over generic defaults here), along with project configuration (e.g., `pyproject.toml`, `package.json`, `Makefile`) and existing test files. Identify two commands: a fast targeted unit test command for the TDD loop and a full verification command (e.g., `npm run verify`, `make verify`) for the final gate.
+2. **Derive a test list from frozen acceptance criteria:** When a frozen `SPEC.md` or task/issue acceptance criteria exist, expand them into a concrete test list in chat before writing code, covering happy paths, boundary values, and error/security cases. Scope each item to one observable behavior through a public entry point (`index.*` / `public/*` / inbound adapter).
+3. **Red:** Pick one item from the test list and write the smallest failing test focused on one behavior (one perspective) using the AAA (Arrange, Act, Assert) pattern. Multiple assertions are allowed when verifying different aspects of the same behavior. Avoid vacuous assertions (such as bare `toBeDefined()` or bare `toThrow()`); assert concrete values, state transitions, or specific error types/messages. For bug fixes, start with a failing reproduction test. Consult [unit-testing.md](references/unit-testing.md) and [mocking.md](references/mocking.md) as needed.
+4. **Verify failure:** Run the fast targeted unit test command to confirm the new test fails for the expected reason before writing production code. If tests cannot be executed in the current environment, stop before Step 5 (do not write production code or claim pass/fail)—explicitly report that tests were not run, provide the exact test command, and ask the user to confirm the Red state or approve proceeding.
+5. **Green:** Implement the minimum production code required to make the failing test pass while respecting repository architectural boundaries, then run the targeted test and related existing tests to confirm no regressions.
+6. **Refactor:** Remove duplication and extract shared setup into factories or helpers without changing external behavior. Maintain one behavior (one perspective) per test—do not enforce "one assertion per test"; split only unrelated scenarios, and respect repository limits such as `<= 5 assertions / <= 40 lines`. Re-run tests, then repeat Steps 3–6 for the next item on the test list. Consult [test-patterns.md](references/test-patterns.md) as needed.
+7. **Final verification gate:** Once all test list items pass, run the full verification command defined in `AGENTS.md` (linter, type check, `ast-grep`, full test suite) and confirm everything is green before finishing.
 
 ## The Three Laws of TDD
 
@@ -101,6 +103,7 @@ describe('UserService', () => {
 
 - **Boundary rule:** Mock or stub only external boundaries (network/API calls, database/filesystem I/O, system clock, randomness, third-party services). Do not mock internal domain functions or private implementation details.
 - **Injection first:** Prefer dependency injection over module patching (`@patch` / `jest.mock`); use patching only for legacy or global external boundaries that cannot be injected.
+- **Behavior over call verification:** Prefer in-memory fakes and asserting observable outputs, state transitions, or specific errors over verifying `toHaveBeenCalledWith` on internal collaborators.
 
 Read [mocking.md](references/mocking.md) when choosing between test double types (Mock, Stub, Spy, Fake, Dummy) or checking library-specific syntax.
 
