@@ -34,7 +34,7 @@ AIコーディングエージェントが安全に実装・検証できるリポ
   - [testing-rules.md](assets/templates/testing-rules.md): テストアンチパターン防止ルール雛形（`agents/rules/testing-anti-patterns.md` 用）
   - [database-rules.md](assets/templates/database-rules.md): DBマイグレーション・ロック安全・制約境界ルール雛形（DB利用時）
   - [logging-and-secrets-rules.md](assets/templates/logging-and-secrets-rules.md): 構造化ログ・シークレット保護ルール雛形
-  - [sgconfig.yml](assets/templates/sgconfig.yml): 条件付き（`ast-grep` 有効時）プロジェクト設定雛形（`ruleDirs` + `testDirs`）
+  - [sgconfig.yml](assets/templates/sgconfig.yml): 条件付き（`ast-grep` 有効時）プロジェクト設定雛形（`ruleDirs` + `testConfigs`）
   - [ast-grep-rule.yml.tmpl](assets/templates/ast-grep-rule.yml.tmpl): スキル側 `ast-grep` ルール作成雛形（ギャップ補完・三振ルール昇格用）
   - [ast-grep-rule-test.yml.tmpl](assets/templates/ast-grep-rule-test.yml.tmpl): スキル側 `ast-grep test` 単体テスト作成雛形（`rule-tests/` 用）
   - [test-support.ts.tmpl](assets/templates/test-support.ts.tmpl): 並列テスト分離フォールバック雛形（`tests/support/` 用）

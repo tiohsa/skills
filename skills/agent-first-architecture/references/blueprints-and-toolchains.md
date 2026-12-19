@@ -9,7 +9,7 @@ Reference guide for `SKILL.md`. Instantiate bundled templates from `assets/templ
 - `assets/templates/testing-rules.md` — Ready-to-instantiate rule doc (`agents/rules/testing-anti-patterns.md`) covering 5 AI test anti-patterns (with Incorrect/Correct examples for rules 1–3 and 5).
 - `assets/templates/database-rules.md` — Optional rule doc (`agents/rules/database-migrations-and-constraints.md`) for repos with relational DBs/migrations; prescribes forward-only migrations, lock-safe constraints, and DB-vs-app boundaries.
 - `assets/templates/logging-and-secrets-rules.md` — Recommended rule doc (`agents/rules/logging-and-secrets.md`) prescribing centralized logging wrappers and blocking secrets/PII in logs and agent context.
-- `assets/templates/sgconfig.yml` — Conditional `ast-grep` project config (`ruleDirs: [rules]`, `testDirs: [rule-tests]`) generated only when filling linter AST gaps or supporting Three-Strike rule promotion.
+- `assets/templates/sgconfig.yml` — Conditional `ast-grep` project config (`ruleDirs: [rules]`, `testConfigs: [{ testDir: rule-tests }]`) generated only when filling linter AST gaps or supporting Three-Strike rule promotion.
 - `assets/templates/ast-grep-rule.yml.tmpl` — Skill-side starter template for authoring declarative `ast-grep` YAML rules (do not copy unused into target repos).
 - `assets/templates/ast-grep-rule-test.yml.tmpl` — Skill-side starter template for authoring `ast-grep test` YAML cases under `rule-tests/` (do not copy unused into target repos).
 - `assets/templates/test-support.ts.tmpl` — Fallback parallel test isolation harness (`tests/support/test-support.ts`, or ported) when native transactional/worker isolation is unavailable. Provides `createTestRun` (`t-<worker>-<test>` prefix, `@example.invalid` emails), `CleanupRegistry` (LIFO `flush()` raising `AggregateError`), and `assertSafeTestDatabase` (failing closed on protected `NODE_ENV`/`RAILS_ENV`/`VERCEL_ENV`/`APP_ENV`/`DEPLOY_ENV` values and non-local `DATABASE_URL` hosts unless `_test`-suffixed or `ALLOW_REMOTE_TEST_DB=1`).
@@ -29,7 +29,7 @@ repo-root/
 │   ├── testing-anti-patterns.md    # From ./assets/templates/testing-rules.md
 │   ├── logging-and-secrets.md      # From ./assets/templates/logging-and-secrets-rules.md
 │   └── database-migrations-and-constraints.md # If DB/migrations present
-├── sgconfig.yml                    # Conditional (ast-grep enabled): ruleDirs + testDirs
+├── sgconfig.yml                    # Conditional (ast-grep enabled): ruleDirs + testConfigs
 ├── rules/                          # Conditional (ast-grep enabled): gap-filler & Three-Strike YAML rules
 ├── rule-tests/                     # Conditional (ast-grep enabled): valid/invalid unit tests for rules/
 ├── src/
@@ -49,7 +49,7 @@ repo-root/
 repo-root/
 ├── AGENTS.md                       # From ./assets/templates/AGENTS.md.tmpl (Lite paths)
 ├── agents/rules/                   # testing-anti-patterns.md, logging-and-secrets.md, [database-*.md]
-├── sgconfig.yml                    # Conditional (ast-grep enabled): ruleDirs + testDirs
+├── sgconfig.yml                    # Conditional (ast-grep enabled): ruleDirs + testConfigs
 ├── rules/                          # Conditional (ast-grep enabled): gap-filler & Three-Strike YAML rules
 ├── rule-tests/                     # Conditional (ast-grep enabled): valid/invalid unit tests for rules/
 ├── src/

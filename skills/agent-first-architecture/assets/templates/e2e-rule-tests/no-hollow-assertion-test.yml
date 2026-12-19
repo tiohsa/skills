@@ -1,0 +1,15 @@
+id: no-hollow-assertion
+valid:
+  - |
+    expect(response.status()).toBe(201);
+  - |
+    expect(sessionId).toMatch(/^[0-9a-f-]{36}$/i);
+  - |
+    await expect(cancelOrder('1')).rejects.toThrow(OrderAlreadyShippedError);
+invalid:
+  - |
+    expect(res).toBeDefined();
+  - |
+    expect(() => parse('')).toThrow();
+  - |
+    await expect(createUser({ email: '' })).rejects.toThrow();

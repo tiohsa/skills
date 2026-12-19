@@ -1,0 +1,11 @@
+id: no-wait-for-timeout
+language: typescript
+severity: error
+message: "Avoid fixed waitForTimeout(). Use Playwright web-first assertions (e.g. toBeVisible()), conditional waits with timeout, or waitForResponse() instead."
+files:
+  - "**/*.spec.ts"
+  - "**/*.spec.tsx"
+  - "**/e2e/**/*.ts"
+  - "**/tests/e2e/**/*.ts"
+rule:
+  pattern: $PAGE.waitForTimeout($$$ARGS)
