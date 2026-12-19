@@ -9,3 +9,5 @@ invalid:
     await page.locator('//div[@class="card"]/button[1]').click();
   - |
     await page.locator('xpath=//input[@name="email"]').fill('a@example.com');
+  - |
+    await page.$$('//div[@class="row"]');

@@ -1,16 +1,18 @@
 # Multi-Target E2E Testing スキル
 
-凍結された仕様（`SPEC.md`）や受け入れ基準に基づき、ブラウザ UI・HTTP/GraphQL/RPC API・CLI/バッチ・非同期/イベント駆動ワークフローの E2E（End-to-End）テストを信頼性・保守性の高い形で実装・更新・修正するためのスキルです。
+凍結された仕様（`SPEC.md`）や受け入れ基準に基づき、ブラウザ UI・HTTP/GraphQL/RPC API・CLI/バッチ・ライブラリ/SDK・非同期/イベント駆動ワークフローの E2E（End-to-End）テストを信頼性・保守性の高い形で実装・更新・修正するためのスキルです。
 
 ## 概要
 
 このディレクトリには、AI コーディングエージェント向けの `e2e-testing` スキル定義とターゲット別リファレンスが含まれています。
 
 - **[SKILL.md](SKILL.md)**: スキルの目的、前提条件、ガードレール（既存規約優先・無断インストール禁止・改ざん禁止・データ分離・スコープ/破壊的操作境界・再試行上限）、ターゲット別ルーティング、ワークフロー、出力フォーマット、トラブルシューティングを定義しています（英語）。
-- **[references/browser-playwright.md](references/browser-playwright.md)**: Playwright を使ったブラウザ E2E のロケータ優先順位、Page Object Model（POM）、`playwright-cli` による実画面観察、Web-First アサーション、ネットワーク / GraphQL 検証パターンをまとめています（英語）。
-- **[references/api-e2e-patterns.md](references/api-e2e-patterns.md)**: REST / GraphQL / RPC API の E2E 範囲、状態ライフサイクル検証、認証 / RBAC / エラー契約、冪等性・競合チェック、テストデータ分離とクリーンアップをまとめています（英語）。
-- **[references/cli-async-patterns.md](references/cli-async-patterns.md)**: CLI / バッチ実行の終了コード・標準入出力・ファイル副作用検証、非同期 / イベント駆動フロー、固定スリープを避けた bounded polling、トレースベース検証をまとめています（英語）。
-- **[references/e2e-anti-patterns.md](references/e2e-anti-patterns.md)**: 固定スリープ、共有可変状態、壊れやすいセレクタ、中身の薄いアサーション・不具合隠蔽、肥大化したモノリシック spec などのアンチパターンと改善例をまとめています（英語）。
+- **[references/browser-playwright.md](references/browser-playwright.md)**: Playwright を使ったブラウザ E2E のスコープ境界（対象と下位層への委譲）、ロケータ優先順位、Page Object Model（POM）、`playwright-cli` による実画面観察、Web-First アサーション、ネットワーク / GraphQL 検証、認証ショートカット・データ分離・外部スタブ、CI 決定性・アーティファクト取得・フレーク隔離パターンをまとめています（英語）。
+- **[references/api-e2e-patterns.md](references/api-e2e-patterns.md)**: REST / GraphQL / RPC API の E2E 範囲・既存型付き API クライアントの再利用、プロトコル別の契約検証（REST スキーマ/ヘッダー・GraphQL `errors` 必須・gRPC ステータス/メタデータ）、状態ライフサイクルと実永続化検証、認証 / RBAC / 拒否時の非破壊性確認・シークレット衛生、冪等性・競合チェック、テストデータ分離と外部サードパーティ境界のみのスタブ化をまとめています（英語）。
+- **[references/cli-batch-patterns.md](references/cli-batch-patterns.md)**: CLI / バッチのスコープ境界・引数配列サブプロセス実行（`execFile`）・環境隔離（`NO_COLOR` / `TZ` / `HOME` / `XDG_CONFIG_HOME` / `timeout`）・3 重契約（Exit Code・`stdout`/`stderr`・副作用）・非破壊エラー・バッチべき等性をまとめています（英語）。
+- **[references/async-agent-patterns.md](references/async-agent-patterns.md)**: 非同期/イベント駆動（相関 ID 分離・bounded polling・DLQ・重複配信べき等性）および AI エージェント（3 層ピラミッド・ツールトレース＋実副作用検証・決定的 CI ゲートと確率的 Eval の分離・サンドボックス隔離/敵対的テスト・障害アーティファクト）をまとめています（英語）。
+- **[references/library-sdk-patterns.md](references/library-sdk-patterns.md)**: ライブラリ / SDK の公開エントリポイント検証・Pack & Install コンシューマースモークテスト・型契約、ローカルモック HTTP サーバーによるワイヤレベル検証（リトライ/タイムアウト/`AbortSignal`）、公開エラー型・リソース衛生・ESM/CJS 両面テスト、シークレット保護とインスタンス分離をまとめています（英語）。
+- **[references/e2e-anti-patterns.md](references/e2e-anti-patterns.md)**: 固定スリープ、共有可変状態、壊れやすいセレクタ、`waitForResponse` の登録順序競合、中身の薄いアサーション・不具合隠蔽、肥大化したモノリシック spec・E2E 過剰テスト、AI 特有のアンチパターンと改善例をまとめています（英語）。
 
 ## 主な適用場面
 
@@ -39,7 +41,7 @@
 2. **ワークフロー**:
    - リポジトリの規約（`AGENTS.md` 等）と既存のヘルパー / フィクスチャ / Page Object・検証コマンドを確認し、対象ターゲットのリファレンスを参照します。
    - ユニットテストと重複しない E2E 向けのテストリストを提示し、1 シナリオ 1 振る舞いでテストを実装します。
-   - 対象指定の E2E コマンドを実行し、失敗時はログ・トレースから「アプリ不具合 / 仕様変更 / テスト実装不具合」を切り分けます（最大 3 回まで試行）。
+   - 対象指定の E2E コマンドを実行し、失敗時はログ・トレースから「アプリ不具合 / 仕様変更 / テスト実装不具合 / 環境・データ起因」を切り分けます（最大 3 回まで試行）。
    - 必要に応じて検証マップを更新し、リポジトリの最終検証ゲートを実行します。
 3. **出力**: 実装・更新したテストファイルとヘルパー、対象 E2E 実行結果および最終検証結果、失敗診断・前提メモをまとめた `E2E Implementation Summary` を出力します。
 

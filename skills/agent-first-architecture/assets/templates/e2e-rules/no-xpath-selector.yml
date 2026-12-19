@@ -11,6 +11,7 @@ rule:
   any:
     - pattern: $OBJ.locator($SEL)
     - pattern: $OBJ.$($SEL)
+    - pattern: $OBJ.$$($SEL)
 constraints:
   SEL:
     regex: "^['\"`]\\s*(xpath=|//|\\(//)"

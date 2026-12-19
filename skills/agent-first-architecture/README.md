@@ -37,6 +37,8 @@ AIコーディングエージェントが安全に実装・検証できるリポ
   - [sgconfig.yml](assets/templates/sgconfig.yml): 条件付き（`ast-grep` 有効時）プロジェクト設定雛形（`ruleDirs` + `testConfigs`）
   - [ast-grep-rule.yml.tmpl](assets/templates/ast-grep-rule.yml.tmpl): スキル側 `ast-grep` ルール作成雛形（ギャップ補完・三振ルール昇格用）
   - [ast-grep-rule-test.yml.tmpl](assets/templates/ast-grep-rule-test.yml.tmpl): スキル側 `ast-grep test` 単体テスト作成雛形（`rule-tests/` 用）
+  - `e2e-rules/`・`e2e-rule-tests/`: 条件付き（E2E + `ast-grep` 有効時）ブラウザ E2E 向け `ast-grep` ルールと単体テスト（`no-wait-for-timeout` / `no-xpath-selector` / `no-hollow-assertion`）
+  - [check-test-guardrails.mjs](assets/templates/check-test-guardrails.mjs): 依存ゼロの書き込み前フック / pre-commit フォールバック検査スクリプト（`waitForTimeout` / XPath / `toBeDefined()` / 引数なし `toThrow()` をブロック）
   - [test-support.ts.tmpl](assets/templates/test-support.ts.tmpl): 並列テスト分離フォールバック雛形（`tests/support/` 用）
   - [feature-map.json](assets/templates/feature-map.json): 条件付き（E2E用）機能・セレクタ・性能予算台帳雛形
   - [verify-cli.mjs](assets/templates/verify-cli.mjs): 条件付き（E2E用）JSONレポート出力ランナー雛形（`--help` / タイムアウト対応）
@@ -57,6 +59,9 @@ skills/agent-first-architecture/
         ├── sgconfig.yml                    # 条件付き（ast-grep用）プロジェクト設定雛形
         ├── ast-grep-rule.yml.tmpl          # スキル側 ast-grep ルール作成雛形
         ├── ast-grep-rule-test.yml.tmpl     # スキル側 ast-grep ルールテスト作成雛形
+        ├── e2e-rules/                      # 条件付き（E2E + ast-grep用）ブラウザ E2E ルール雛形
+        ├── e2e-rule-tests/                 # 条件付き（E2E + ast-grep用）ルール単体テスト雛形
+        ├── check-test-guardrails.mjs       # 書き込み前フック / pre-commit フォールバック検査
         ├── test-support.ts.tmpl            # 並列テスト分離フォールバック雛形
         ├── feature-map.json                # 条件付き（E2E用）機能・性能予算台帳雛形
         └── verify-cli.mjs                  # 条件付き（E2E用）JSONレポート出力ランナー雛形

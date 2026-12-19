@@ -9,7 +9,7 @@ const FORBIDDEN = [
   },
   {
     id: "no-xpath-selector",
-    regex: /\b(?:locator|\$)\s*\(\s*['"`]\s*(?:xpath=|\/\/|\(\/\/)/,
+    regex: /(?:\blocator|(?<![\w$])\$\$?)\s*\(\s*['"`]\s*(?:xpath=|\/\/|\(\/\/)/,
     msg: "XPath selectors are banned; use getByRole/getByLabel/getByTestId in a Page Object.",
   },
   {

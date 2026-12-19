@@ -1,6 +1,6 @@
 ---
 name: e2e-testing
-description: Use when implementing, updating, or fixing E2E tests (browser, API, CLI, async) from specs. Do not use for unit tests or runner setup.
+description: Use when implementing, updating, or fixing E2E tests (browser, API, CLI, SDK, async) from specs. Do not use for unit tests or runner setup.
 metadata:
   author: "custom"
   tags:
@@ -15,7 +15,7 @@ metadata:
 
 ## Purpose
 
-Guide reliable, maintainable end-to-end (E2E) test implementation across browser UI, HTTP/GraphQL/RPC APIs, CLI/batch jobs, and async/event-driven workflows from frozen specifications while enforcing repository guardrails, test data isolation, and honest failure diagnosis. Write explanations and test lists in the same language as the user's input.
+Guide reliable, maintainable end-to-end (E2E) test implementation across browser UI, HTTP/GraphQL/RPC APIs, CLI/batch jobs, libraries/SDKs, and async/event-driven workflows from frozen specifications while enforcing repository guardrails, test data isolation, and honest failure diagnosis. Write explanations and test lists in the same language as the user's input.
 
 ## Prerequisites
 
@@ -40,22 +40,27 @@ Select the matching reference file(s) based on the E2E target before writing cod
 
 - **Browser / Web UI E2E** (Playwright, POM, locators, UI + network verification, `playwright-cli` observation): Read [references/browser-playwright.md](references/browser-playwright.md)
 - **API E2E** (REST, GraphQL, gRPC, auth/RBAC, multi-step lifecycle, idempotency, schema contracts): Read [references/api-e2e-patterns.md](references/api-e2e-patterns.md)
-- **CLI, Batch & Async / Event-Driven E2E** (exit codes, stdout/stderr, file/DB side effects, queue/webhook polling, trace assertions): Read [references/cli-async-patterns.md](references/cli-async-patterns.md)
+- **CLI & Batch E2E** (subprocess execution, Tripartite Contract: exit codes, stdout/stderr, file/DB side effects, workspace/env isolation, batch idempotency): Read [references/cli-batch-patterns.md](references/cli-batch-patterns.md)
+- **Async, Event-Driven & AI Agent E2E** (bounded polling, correlation IDs, DLQ/idempotency, 3-tier agent pyramid, tool traces, deterministic vs. eval suites, sandboxing): Read [references/async-agent-patterns.md](references/async-agent-patterns.md)
+- **Library / SDK E2E** (public entrypoints, pack & install consumer smoke, wire-level mock servers, retry/timeout/cancel, ESM/CJS & types): Read [references/library-sdk-patterns.md](references/library-sdk-patterns.md)
 - **Anti-Patterns & Refactoring** (fixed sleeps, brittle selectors, state pollution, hollow assertions, monolithic specs): Read [references/e2e-anti-patterns.md](references/e2e-anti-patterns.md)
 
 ### Workflow
 
 #### Step 1: Discover Guardrails, Target Type & Commands
 1. Inspect `AGENTS.md`, `e2e/AGENTS.md`, `agents/rules/testing-anti-patterns.md`, repository E2E docs/tips (when present), project manifests (`package.json`, `pyproject.toml`, `Makefile`), and existing E2E helpers/fixtures/Page Objects.
-2. Classify the E2E target(s) required by the spec: **Browser**, **API**, **CLI/Batch**, or **Async/Event-Driven**, and load only the corresponding reference file(s).
+2. Classify the E2E target(s) required by the spec: **Browser**, **API**, **CLI/Batch**, **Library/SDK**, or **Async/Event-Driven/AI Agent**, and load only the corresponding reference file(s).
 3. Identify both:
    - **Fast targeted E2E command** (single spec file or filtered suite) for iterative verification.
    - **Full verification gate** (e.g., `node verification/verify-cli.mjs` or the single verification command in `AGENTS.md`).
 
 #### Step 2: Scope E2E Test List (Avoid Unit-Test Duplication)
 1. From the frozen `SPEC.md`, Acceptance Criteria, or flow description, extract only **E2E-worthy end-to-end flows**: critical happy paths, auth/permission boundaries, key validation/error contracts, persistence/side-effect transitions, and cross-component contracts. Keep pure-logic permutations in unit tests (`test-driven-development`).
-2. Keep each test scoped to **one behavior (one aspect / user scenario)** — multiple assertions are allowed when verifying different facets (e.g., UI + API payload, or HTTP status + DB/subsequent GET state) of that same behavior.
-3. For non-trivial changes, present the concise E2E test list (grouped by target type) in chat before writing code.
+2. **Browser vs. API E2E routing:** Route API error contracts, auth/RBAC/cross-tenant matrices, and idempotency/conflict checks to **API E2E** rather than Browser E2E, and reuse API clients/fixtures for Browser E2E test data seeding and auth shortcuts.
+3. **Library / SDK E2E checklist:** For **Library/SDK** targets, include standard SDK contract scenarios: auth headers, public error classes, `5xx`/`429` retries, timeout/`AbortSignal` cancellation, pagination/streaming, and consumer pack/type smoke checks.
+4. **Async / AI Agent routing & anti-hallucination:** Separate deterministic PR-gate E2E tests (async state convergence, mocked/recorded LLM tool trajectories) from probabilistic real-LLM eval and adversarial suites via tags/directories. For AI agents, verify **(1) expected tool trace, (2) real DB/API side effect, and (3) refusal of forbidden/injected actions** — never pass on `toBeDefined()` or natural-language text alone.
+5. Keep each test scoped to **one behavior (one aspect / user scenario)** — multiple assertions are allowed when verifying different facets (e.g., UI + API payload, or HTTP status + DB/subsequent GET state) of that same behavior.
+6. For non-trivial changes, present the concise E2E test list (grouped by target type) in chat before writing code.
 
 #### Step 3: Reuse Existing Helpers, Fixtures & Page Objects
 1. Search existing Page Objects, API clients, CLI runners, auth fixtures, and test data factories before creating new abstractions.
@@ -74,6 +79,7 @@ Select the matching reference file(s) based on the E2E target before writing cod
    - **Application Defect:** Report the failure with reproduction steps and log/trace evidence; do not alter assertions to mask the bug.
    - **Spec / Contract Change:** Confirm intended behavior with the user before updating expectations.
    - **Test Implementation Defect (selector, timing, fixture, isolation):** Fix the test/helper and re-run.
+   - **Environment / Data Issue (uninitialized DB, unreachable server, missing seed/credentials, external outage):** Stop and report the missing prerequisite or environment failure instead of editing test code to work around it.
 
 #### Step 6: Update Verification Map & Run Final Gate
 1. If `verification/feature-map.json` exists, update the feature-to-E2E mapping per repository conventions.
@@ -86,7 +92,7 @@ Summarize completed E2E work concisely:
 
 ```markdown
 ### E2E Implementation Summary
-- **Target Type(s):** <Browser | API | CLI | Async>
+- **Target Type(s):** <Browser | API | CLI | SDK | Async>
 - **Covered Scenarios:** <bulleted list mapping SPEC/AC -> spec file>
 - **Helpers / Fixtures / Page Objects Updated:** <file paths or "Reused existing">
 - **Targeted E2E Run:** <exact command and PASS / NOT RUN status>
@@ -123,4 +129,4 @@ Summarize completed E2E work concisely:
 | Tests pass individually but fail in parallel | Shared mutable DB rows, static emails, or shared temp files | Generate unique per-test IDs/workspaces and clean up via API/fixtures |
 | Selector breaks after minor UI change | CSS class, DOM hierarchy, or XPath used | Move locator into Page Object using `getByRole`, `getByLabel`, or `data-testid` |
 | Runner, server, or browser missing | Environment lacks running target or installed binary | Do not auto-install; stop, report exact command and missing prerequisite, and ask user |
-| Agent weakens assertions after failure | Self-grading bias masking a real defect | Stop and classify failure (app defect vs. spec change vs. test defect); report app defects honestly |
+| Agent weakens assertions after failure | Self-grading bias masking a real defect | Stop and classify failure (app defect vs. spec change vs. test defect vs. environment/data issue); report app defects and environment gaps honestly |
