@@ -1,6 +1,6 @@
 # skills
 
-ソフトウェア開発・アーキテクチャ設計・仕様策定・デバッグ・テスト・コードレビュー・ドキュメント作成向けの再利用可能な AI エージェントスキル集です（`plugin.json` 管理、**v3.2.0** / 全 12 スキル）。
+ソフトウェア開発・アーキテクチャ設計・仕様策定・デバッグ・テスト・コードレビュー・ドキュメント作成向けの再利用可能な AI エージェントスキル集です（`plugin.json` 管理、**v3.3.0** / 全 11 スキル）。
 
 Open Agent Skills 仕様に準拠しており、OpenAI Codex、Anthropic Claude、Google Antigravity / Gemini CLI、GitHub Copilot などの環境で共通して利用できます。
 
@@ -35,9 +35,8 @@ Open Agent Skills 仕様に準拠しており、OpenAI Codex、Anthropic Claude�
 | スキル | 概要 | 定義 |
 | :--- | :--- | :--- |
 | [implementation-decision-log](skills/implementation-decision-log/README.md) | 仕様・計画に沿った実装中の判断・妥協・仕様逸脱を Markdown で記録 | [SKILL.md](skills/implementation-decision-log/SKILL.md) |
-| [karpathy-guidelines](skills/karpathy-guidelines/README.md) | 勝手な推測や過剰実装を抑え、最小限の差分で検証付きに実装・レビュー | [SKILL.md](skills/karpathy-guidelines/SKILL.md) |
-| [clean-code](skills/clean-code/README.md) | 命名・関数分割・条件分岐・エラー処理をクリーンコード原則で実装・セルフレビュー | [SKILL.md](skills/clean-code/SKILL.md) |
-| [refactoring](skills/refactoring/README.md) | 外部挙動を変えずにコードスメル除去・段階的リファクタリングを実施 | [SKILL.md](skills/refactoring/SKILL.md) |
+| [clean-code](skills/clean-code/README.md) | クリーンコード原則での新規実装・機能変更と、変更前の Read-Only セルフレビューを実施 | [SKILL.md](skills/clean-code/SKILL.md) |
+| [refactoring](skills/refactoring/README.md) | 既存・レガシーコードの外部挙動を変えずにコードスメル除去・段階的リファクタリングを実施 | [SKILL.md](skills/refactoring/SKILL.md) |
 | [wslc-local-e2e](skills/wslc-local-e2e/README.md) | Windows PowerShell から `wslc.exe` でローカル開発コンテナおよび E2E テスト環境を構築・実行・デバッグ | [SKILL.md](skills/wslc-local-e2e/SKILL.md) |
 | [performance-optimizer](skills/performance-optimizer/README.md) | ローカル実測に基づきボトルネック・SQL・N+1 を最小差分で最適化（編集前承認制） | [SKILL.md](skills/performance-optimizer/SKILL.md) |
 
@@ -46,7 +45,7 @@ Open Agent Skills 仕様に準拠しており、OpenAI Codex、Anthropic Claude�
 | スキル | 概要 | 定義 |
 | :--- | :--- | :--- |
 | [bug-investigator](skills/bug-investigator/README.md) | Read-Only で事実収集・切り分けを行い、根本原因特定または確率付き仮説を報告 | [SKILL.md](skills/bug-investigator/SKILL.md) |
-| [error-analysis](skills/error-analysis/README.md) | エラー・スタックトレースを解釈し、5 Whys 等の根本原因分析（RCA）を実施 | [SKILL.md](skills/error-analysis/SKILL.md) |
+| [error-analysis](skills/error-analysis/README.md) | 障害・エラーのポストモーテム根本原因分析（5 Whys・特性要因図・氷山モデル）と再発防止策を整理 | [SKILL.md](skills/error-analysis/SKILL.md) |
 
 ### スキル作成・ドキュメント支援
 
@@ -61,7 +60,7 @@ Open Agent Skills 仕様に準拠しており、OpenAI Codex、Anthropic Claude�
 - **リポジトリ単位（チーム共有）**: `.agents/skills/<skill-name>/`
 - **ユーザー単位（個人共通）**: `~/.agents/skills/<skill-name>/`
 
-また、`plugin.json` を通じてプラグイン全体（`skills` v3.2.0）としても管理されています。各スキルの具体的なプロンプト例や入出力仕様は、上記一覧の個別 `README.md` を参照してください。
+また、`plugin.json` を通じてプラグイン全体（`skills` v3.3.0）としても管理されています。各スキルの具体的なプロンプト例や入出力仕様は、上記一覧の個別 `README.md` を参照してください。
 
 ## スキルの追加・編集と検証
 

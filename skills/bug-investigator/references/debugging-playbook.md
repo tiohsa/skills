@@ -13,7 +13,7 @@ For long execution pipelines or large commit histories, halve the search space i
   - If the state is already corrupted at the midpoint, focus on the **first half**; if valid, focus on the **second half**.
 - **Commit History Bisection (`git bisect`)**:
   - Effective for regressions where it is unclear when the feature broke.
-  - Identify a known working commit (`good`) and a failing commit (`bad`), then pair with a reproduction test to pinpoint the exact introducing commit (follow Level 2 approval rules before running, or propose the command in Next Actions).
+  - Identify a known working commit (`good`) and a failing commit (`bad`), then pair with a reproduction test to pinpoint the exact introducing commit (follow Level 2 approval rules before running, run `git bisect reset` afterward to restore the workspace, or propose the command in Next Actions).
 
 ---
 

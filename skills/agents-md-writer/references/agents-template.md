@@ -28,6 +28,12 @@ Use this template as a flexible, agent-agnostic starting point. Omit sections th
 - <Expectations for adding/updating tests alongside code changes>
 - <Required checks to run and pass before finishing a task or opening a PR>
 
+## Working Principles (Optional)
+- **Think before coding**: State assumptions explicitly, surface ambiguities or multiple interpretations before implementing, and suggest simpler alternatives when available.
+- **Simplicity first**: Avoid unrequested features, premature abstractions, or speculative configuration.
+- **Surgical changes**: Limit edits strictly to the task scope; leave unrelated code, comments, and formatting untouched, and clean up only orphans created by your change.
+- **Goal-driven execution**: Define verifiable success criteria and confirm them before finishing; stop and ask if blocked rather than looping indefinitely.
+
 ## Protected Files & Safety Boundaries
 - **Do not edit manually**: `<generated paths, e.g., src/generated/, lockfiles, vendor/>`
 - **Ask before acting**:

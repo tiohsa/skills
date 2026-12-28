@@ -1,117 +1,143 @@
 ---
 name: error-analysis
-description: Use for debugging and incident response to analyze errors, interpret stack traces, and perform root cause analysis (RCA / 5 Whys).
+description: Use when running postmortem root cause analysis (5 Whys, Fishbone) and recurrence prevention for failures. Do not use for live bug triage or fixes.
 metadata:
-  author: "agent-skills-installer"
-  version: "1.0.0"
+  author: "skills-maintainers"
   tags:
-    - debugging
     - root-cause-analysis
-    - troubleshooting
-    - error-handling
+    - postmortem
+    - five-whys
+    - recurrence-prevention
 ---
 
-# Error Analysis
+# Postmortem Root Cause Analysis (error-analysis)
 
 ## Purpose
 
-Provide a systematic process for interpreting error messages, isolating failures, and identifying root causes rather than applying surface-level workarounds.
+Conduct blameless postmortem and incident root cause analysis (RCA) for known failures using **5 Whys**, **4M Fishbone Diagrams**, and the **Iceberg Model**, then design systemic recurrence-prevention countermeasures across a 5-tier hierarchy. Match the output language to the user's input language.
 
 ## Prerequisites
 
-- Access to the error message, stack trace, or relevant application/system logs.
-- A reproducible test case or environment where the symptom can be observed.
+- A failure summary, incident timeline, error messages/logs, or confirmed defect from prior triage (for example, output from `bug-investigator`).
+- Read-only context about the affected system, workflow, or operational controls.
 
 ## Instructions
 
-Read the error message and stack trace, verify reproduction steps, and run a 5 Whys root cause analysis.
+Analyze provided incident facts systematically to uncover structural causes rather than symptoms or individual blame.
 
-### Basic Analysis Steps
+### Scope & Guardrails (Strict)
 
-1. **Confirm the symptom**: What happened? (error message, behavior)
-2. **Confirm reproduction**: What steps trigger it? (reproducibility)
-3. **Identify the scope**: Where is it happening? (frontend, backend, DB)
-4. **Identify the cause**: Why did it happen? (code, configuration, data)
-5. **Fix and verify**: How should it be fixed? (patch, test)
-6. **Prevent recurrence**: How can it be prevented? (additional tests, design change)
+1. **Read-Only / Chat-Only Default**: This is a guide-only RCA skill. Do not edit source files, apply patches, change configuration, or run mutating commands. Defer live code-level bug triage and stack-trace hunting to `bug-investigator`, and defer code fixes to a separate implementation task.
+2. **Blameless & Evidence-Based**: Attribute causes to system, design, or process gaps—never to individuals. Separate confirmed facts from assumptions.
+3. **Sensitive Data Redaction**: Always replace secrets, API keys, tokens, passwords, and PII—including raw user IDs and sensitive variable or state values in error logs—with `<REDACTED>`.
+4. **No Auto-Installation**: Do not auto-install missing tools, log analyzers, or packages; provide manual instructions only if needed.
+5. **Bounded Questions & Analysis Depth**:
+   - If core facts (what failed, impact, timeline/context) are missing, ask at most **3 focused clarifying questions** before proceeding.
+   - Cap **5 Whys** at **5–7 iterations**; stop as soon as an actionable systemic root cause is reached or observable evidence is exhausted (mark remaining gaps as unverified instead of speculating).
+6. **Output Language Boundary**: Write the RCA report in the same language as the user's input.
 
----
+### Workflow
 
-## Interpreting Error Messages
+1. **Establish Facts & Classify the Failure**:
+   - Summarize impact, timeline, affected layer, and confirmed vs. unverified details (with sensitive values replaced by `<REDACTED>`).
+   - Classify the failure using the 4-category Error Taxonomy below.
+2. **Select the Analysis Method**:
+   - **Single linear failure chain with a clear trigger** -> **5 Whys** (stop at 5–7 whys or when evidence is exhausted).
+   - **Multi-factor or ambiguous incident (infra, data, process, people)** -> **4M Fishbone Diagram** (`Machine`, `Material`, `Method`, `Man`) to map contributing branches, then apply **5 Whys** to the primary confirmed branch.
+   - **Recurring incident pattern or systemic outage** -> **Iceberg Model** (`Events` -> `Patterns` -> `Structures`) to move from reactive symptoms to structural drivers.
+3. **Design Recurrence-Prevention Countermeasures (5-Tier Hierarchy)**:
+   Rank proposed actions from strongest to weakest:
+   1. **Eliminate**: Remove the failure mode entirely or automate away manual steps.
+   2. **Prevent**: Add guardrails (types, linting, input validation, automated tests, CI checks).
+   3. **Detect**: Improve observability (alerts, monitoring, redacted structured logging).
+   4. **Mitigate**: Limit blast radius (timeouts, retries, circuit breakers, rollbacks).
+   5. **Procedural**: Runbooks or checklists (use only as a supplement, never as the sole permanent fix).
+4. **Pre-Output Self-Verification**:
+   - Every causal link cites provided evidence (speculative leaps removed or marked unverified).
+   - Secrets, tokens, passwords, raw user IDs, and sensitive variables are replaced with `<REDACTED>`.
+   - Zero blaming language; permanent fixes target systemic controls, not "be more careful."
+   - No files were modified.
 
-Error messages are rich sources of information. Do not skim past them; analyze them.
+### Error Taxonomy
 
-### Points to Read
+| Category | Characteristics | Common Causes | Postmortem Prevention Focus |
+| :--- | :--- | :--- | :--- |
+| **Syntax error** | Caught before execution/build | Missing delimiters, typos, invalid indentation | Formatting, linting, pre-commit and CI checks |
+| **Runtime error** | Halts execution under specific states | Null/undefined access, type mismatches, unhandled exceptions | Strict validation, explicit error handling (never swallow exceptions), boundary tests |
+| **Logic error** | Completes without crashing, wrong output | Off-by-one loops, operator precedence, misread specs | Unit/property tests, invariant checks, contract reviews |
+| **Resource error** | Fails due to exhausted capacity or time | Memory leaks/OOM, pool/FD exhaustion, unbounded recursion, timeouts | Resource lifecycle cleanup, pagination/limits, timeouts, load testing |
 
-1. **Error type**: What kind of error is it? (`SyntaxError`, `NullPointerException`, etc.)
-2. **Message**: What specific detail does it give? (`Unexpected token`, `undefined is not a function`)
-3. **Stack trace**: Where did it happen? (file name, line number)
-
-### Analysis Template
+### RCA Report Output Template
 
 ```markdown
-- **Error**: [full error message]
-- **Location**: [file name]:[line number]
-- **Immediate preceding action**: [triggering action]
-- **Suspected cause**: [hypothesis]
+### 1. Incident Summary
+- **Failure & Impact**: (What broke, duration, affected scope)
+- **Error Category**: Syntax / Runtime / Logic / Resource
+- **Confirmed Facts**: (Evidence from timeline/logs; secrets and PII as `<REDACTED>`)
+- **Unverified Gaps**: (Missing logs, metrics, or facts)
+
+### 2. Root Cause Analysis
+- **Method Selected**: 5 Whys / 4M Fishbone / Iceberg Model (and why)
+- **Causal Chain**: (Step-by-step blameless breakdown stopping when systemic cause is reached or evidence runs out)
+- **Root Cause Statement**: (1-2 sentences describing the actionable systemic gap)
+
+### 3. Recurrence Prevention Plan
+| Action | Tier (`Eliminate` / `Prevent` / `Detect` / `Mitigate` / `Procedural`) | Target Layer / Owner | Verification Criterion |
+| :--- | :--- | :--- | :--- |
+| (Proposed action) | Prevent | CI / Backend | (Observable check confirming guardrail works) |
+
+### 4. Open Questions / Missing Evidence
+- (Items needed to validate unverified branches, if any)
 ```
 
-See [debugging-techniques.md](references/debugging-techniques.md) for details.
+### References
 
----
-
-## Root Cause Analysis (RCA)
-
-Address the root cause instead of applying a surface-level band-aid fix.
-
-### 5 Whys
-
-Repeat "why?" five times to reach the true cause.
-
-See [root-cause-analysis.md](references/root-cause-analysis.md) for details.
+- [references/root-cause-analysis.md](references/root-cause-analysis.md) — Read when running 5 Whys (including the evidence-exhaustion stop rule), drafting a 4M Fishbone Diagram, applying the Iceberg Model, or mapping countermeasures to the 5-tier recurrence-prevention hierarchy.
+- [references/error-types.md](references/error-types.md) — Read when classifying failures across syntax, runtime, logic, and resource errors and selecting structural prevention patterns (including avoiding exception swallowing).
+- [references/debugging-techniques.md](references/debugging-techniques.md) — Read only when interpreting supporting stack traces, log snippets, or historical regression context attached to a postmortem (use `bug-investigator` for active repository triage).
 
 ## Examples
 
-**Example: 5 Whys for a server outage**
+**Input**: "Yesterday's batch job crashed with OOM after loading all records for user `<REDACTED>`. Run a postmortem RCA and propose prevention measures."
 
-1. **Why?**: A memory exhaustion error occurred.
-2. **Why?**: A specific process consumed a large amount of memory.
-3. **Why?**: A huge array was being created inside a loop.
-4. **Why?**: All records were fetched without pagination.
-5. **Why?**: **The design did not account for data growth.** (root cause)
+```markdown
+### 1. Incident Summary
+- **Failure & Impact**: Nightly batch export terminated with OOM after 12 minutes, delaying downstream reports.
+- **Error Category**: Resource error
+- **Confirmed Facts**: Heap usage spiked during record aggregation for account `<REDACTED>`; logs show an unbounded query fetching all historical rows into memory.
+- **Unverified Gaps**: Exact row count threshold that triggered the container memory limit.
 
-**Countermeasure**: Introduce pagination and limit the number of records fetched.
+### 2. Root Cause Analysis
+- **Method Selected**: 5 Whys (single linear failure chain with clear trigger)
+- **Causal Chain**:
+  1. Why? The worker exceeded its memory limit (OOM).
+  2. Why? All historical records were materialized in an in-memory array before export.
+  3. Why? The query lacked pagination or streaming cursors.
+  4. Why? Initial implementation assumed small dataset sizes and lacked scale guardrails.
+  5. Why? Automated tests and review checklists did not test or enforce bounded query size for batch jobs. (Root cause; stopped at 5 whys.)
+- **Root Cause Statement**: Batch export lacked bounded pagination and CI/review guardrails for data-growth limits.
 
----
-
-## Error Types and Responses
-
-See [error-types.md](references/error-types.md) for details.
-
-| Type | Characteristics | Common Causes |
-|------|------|----------|
-| **Syntax error** | Detected before execution | Typos, missing closing delimiters |
-| **Runtime error** | Stops during execution | Null references, type mismatches, resource exhaustion |
-| **Logic error** | Does not stop, but produces incorrect results | Algorithm mistakes, incorrect conditions |
-
----
-
-## Troubleshooting Mindset
-
-- **Separate facts from assumptions**: Do not assume "it must be this way."
-- **Change only one thing at a time**: Changing multiple things at once hides the cause.
-- **Read the logs**: Gather evidence before guessing.
-- **Reproduce with the smallest setup**: Remove unnecessary factors to isolate the problem.
-
----
-
-## References
-
-- **Debugging Techniques**: [debugging-techniques.md](references/debugging-techniques.md)
-- **Error Types**: [error-types.md](references/error-types.md)
-- **Root Cause Analysis**: [root-cause-analysis.md](references/root-cause-analysis.md)
+### 3. Recurrence Prevention Plan
+| Action | Tier | Target Layer / Owner | Verification Criterion |
+| :--- | :--- | :--- | :--- |
+| Stream records in fixed-size pages | Eliminate | Batch service | Memory stays flat on 10x synthetic dataset test |
+| Add static/lint rule or test requiring explicit `LIMIT`/pagination on batch queries | Prevent | CI / Test suite | Unbounded export test fails CI |
+| Alert when batch heap exceeds 75% of limit | Detect | Monitoring | Synthetic spike triggers warning alert |
+| Document batch memory sizing in runbook | Procedural | Ops docs | Runbook updated with sizing formula |
+```
 
 ## Limitations
 
-- Guide-only skill: does not directly collect logs, attach debuggers, or execute runtime profilers.
-- Accurate root cause analysis requires observable evidence; avoid guessing without logs or reproduction steps.
+- Read-only / chat-only guide skill: does not edit source files, apply patches, execute tests, attach debuggers, collect live logs, or auto-install tools.
+- Not intended for live code-level bug triage, stack-trace hunting, or writing fixes (use `bug-investigator` for read-only triage and an implementation task for fixes).
+- Cannot confirm root causes beyond supplied evidence; stops and records gaps whenever facts are exhausted.
+- Output language matches the user's input language.
+
+## Troubleshooting
+
+| Error / Symptom | Cause | Solution |
+| :--- | :--- | :--- |
+| Missing incident timeline, logs, or impact | Underspecified failure report | Ask at most 3 focused clarifying questions; avoid speculating past available facts |
+| 5 Whys hits individual blame or guesswork | Missing systemic framing or exhausted evidence | Reframe around missing guardrails/processes, or stop and list open evidence gaps |
+| Multiple tangled causes in one outage | Linear 5 Whys is too narrow | Map branches with a 4M Fishbone Diagram or Iceberg Model first, then run 5 Whys on the top confirmed branch |
+| Request asks to edit code or debug a live repo | Outside postmortem RCA scope | Stay read-only; defer live code triage to `bug-investigator` and code patches to an implementation task |

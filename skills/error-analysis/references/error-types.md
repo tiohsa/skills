@@ -1,137 +1,76 @@
-# エラーの種類と対応
+# Error Types and Prevention
 
-エラーの種類を理解し、適切なアプローチを取る。
+Classify failures across four categories so postmortem countermeasures target the right structural layer.
 
-## 目次
+## Table of Contents
 
-- [構文エラー (Syntax Errors)](#構文エラー-syntax-errors)
-- [実行時エラー (Runtime Errors)](#実行時エラー-runtime-errors)
-- [論理エラー (Logic Errors)](#論理エラー-logic-errors)
-- [リソースエラー](#リソースエラー)
-
----
-
-## 構文エラー (Syntax Errors)
-
-プログラムの文法が間違っているため、実行（またはコンパイル）できないエラー。
-
-### 特徴
-- プログラムが動かない。
-- エラーメッセージが場所を特定しやすい。
-- 初歩的だが頻繁に発生する。
-
-### 一般的な原因
-- 括弧の閉じ忘れ `( )`, `{ }`, `[ ]`
-- セミコロン `;` やコロン `:` の欠落
-- 予約語の綴り間違い (`funtion` -> `function`)
-- インデントの不整合（Pythonなど）
-
-### 対応策
-- エディタのシンタックスハイライトを確認。
-- エラー行の**周辺**（特に前の行）を確認する。
+- [Syntax Errors](#syntax-errors)
+- [Runtime Errors](#runtime-errors)
+- [Logic Errors](#logic-errors)
+- [Resource Errors](#resource-errors)
 
 ---
 
-## 実行時エラー (Runtime Errors)
+## Syntax Errors
 
-文法は正しいが、実行中に問題が発生して停止するエラー。
+Violations of language grammar detected before execution (parsing or compilation).
 
-### 特徴
-- 特定の条件下でのみ発生することがある。
-- 「クラッシュ」「落ちる」状態。
-
-### 一般的な原因と例
-
-#### Null参照 / Undefined
-存在しないオブジェクトやプロパティへのアクセス。
-
-```python
-# Python: AttributeError: 'NoneType' object has no attribute 'foo'
-user = None
-print(user.name)
-```
-
-```javascript
-// JS: TypeError: Cannot read property 'foo' of undefined
-let user;
-console.log(user.name);
-```
-
-#### 型エラー (Type Errors)
-不適切な型に対する操作。
-
-```python
-# TypeError: can only concatenate str (not "int") to str
-print("Age: " + 25)
-```
-
-#### インデックス外アクセス
-配列やリストの範囲外へのアクセス。
-
-```python
-# IndexError: list index out of range
-items = [1, 2]
-print(items[5])
-```
-
-#### ゼロ除算
-
-```python
-# ZeroDivisionError: division by zero
-result = 10 / 0
-```
-
-### 対応策
-- 入力値のバリデーションを行う。
-- `try-catch` ブロックで例外処理を行う。
-- 条件分岐で `null` チェックを行う。
+- **Characteristics**: Execution fails immediately; tooling typically pinpoints the line or surrounding token.
+- **Common Causes**: Unclosed delimiters (`()`, `{}`, `[]`), missing punctuation, misspelled keywords, inconsistent indentation.
+- **Prevention**: Enforce formatters, linters, pre-commit hooks, and CI build/syntax checks. When reading syntax errors, inspect the line immediately preceding the reported line as well.
 
 ---
 
-## 論理エラー (Logic Errors)
+## Runtime Errors
 
-プログラムは停止しないが、期待した結果が得られないエラー。
+Grammatically valid code that crashes or raises an unhandled exception under specific runtime states.
 
-### 特徴
-- エラーメッセージが出ないため、発見が最も難しい。
-- 「バグ」と呼ばれるものの多くはこれ。
+- **Characteristics**: Often triggered only by particular inputs, external responses, or concurrency states.
+- **Common Patterns**:
+  - **Null / undefined access**: Reading attributes or methods on `None` / `undefined` when optional fields are omitted (e.g., `input.bio.trim()` on partial payloads).
+  - **Type mismatch**: Passing an incompatible value across an unvalidated boundary (e.g., string payload where an integer or enum is expected).
+  - **Out-of-bounds / invalid lookup**: Indexing past collection length or assuming a map key always exists.
+  - **Arithmetic domain error**: Dividing by an unguarded denominator (e.g., computing an average or ratio when `count == 0`).
+- **Prevention**:
+  - Validate inputs and schemas at system boundaries.
+  - Check preconditions (`null`/`None`, empty collections, denominator > 0) explicitly.
+  - Handle **specific** exception types cleanly. **Warning**: Never swallow exceptions in broad/generic `try-catch` (`except Exception: pass`) blocks—doing so hides failures, corrupts state silently, and delays detection. Preserve context, log redacted diagnostics (`<REDACTED>` for secrets/PII/user IDs), and fail loudly when safe recovery is impossible.
 
-### 一般的な原因
-- ループの終了条件間違い（無限ループ、1回足りない）
-- 演算子の優先順位間違い
-- 変数のスコープ間違い
-- 仕様の勘違い
+---
 
-### 例
+## Logic Errors
+
+Code executes without crashing, yet produces incorrect results or violates business invariants.
+
+- **Characteristics**: Hardest to detect automatically because no error message or stack trace is emitted.
+- **Common Causes**: Off-by-one loop bounds, operator precedence mistakes, wrong variable scope or stale state, timezone/rounding mismatches, misunderstood specifications.
+- **Example**:
 
 ```python
-# 意図: 平均を計算
-# バグ: 演算子の優先順位
-average = 10 + 20 + 30 / 3  # 結果: 40 (意図は 20)
+# Bug: operator precedence divides only 30 by 3 (result: 40.0)
+average = 10 + 20 + 30 / 3
 
-# 修正
+# Fixed: explicit grouping (result: 20.0)
 average = (10 + 20 + 30) / 3
 ```
 
-### 対応策
-- ユニットテストを書く。
-- デバッガで変数の値を確認しながらステップ実行する。
-- ラバーダック・デバッグを行う。
+- **Prevention**: Write targeted unit/property tests covering invariants and boundary values, review domain specs explicitly, and verify intermediate state changes carefully.
 
 ---
 
-## リソースエラー
+## Resource Errors
 
-システムリソースの不足により発生するエラー。
+Failures caused by exhausting system capacity, handles, stack space, or time budgets.
 
-### 種類
-
-- **メモリリーク**: メモリ解放漏れによる枯渇 (`OutOfMemoryError`)
-- **ファイルディスクリプタ枯渇**: ファイルの開きすぎ
-- **スタックオーバーフロー**: 再帰呼び出しの深すぎ (`StackOverflowError`)
-- **タイムアウト**: 処理に時間がかかりすぎる
-
-### 対応策
-- リソース（ファイル、DB接続）は必ずクローズする (`finally`, `with`, `using`)。
-- 再帰処理には終了条件を確実に設ける。
-- 負荷テストを行う。
+- **Characteristics**: Frequently worsen under load, scale growth, or degraded external dependencies.
+- **Common Subtypes**:
+  - **Memory leaks / OOM (`OutOfMemoryError`)**: Unbounded arrays/caches, unpaginated queries, or unreleased references.
+  - **File descriptor / connection pool exhaustion**: Files, sockets, or DB connections opened without deterministic cleanup.
+  - **Stack overflow (`StackOverflowError`)**: Deep or unbounded recursion lacking a reachable base case.
+  - **Timeouts / lock contention**: Missing upstream timeouts, slow queries, or long-held DB transactions blocking concurrent callers.
+- **Prevention**:
+  - Close resources deterministically (`with`, `try/finally`, `defer`, `using`).
+  - Bound memory and query sizes with pagination, streaming, and cache eviction/TTL.
+  - Configure explicit timeouts, concurrency limits, and safe retry policies.
+  - Ensure recursion has verified termination bounds (or rewrite iteratively).
+  - Add load/scale tests and resource-saturation alerts.

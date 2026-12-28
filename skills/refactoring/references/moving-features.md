@@ -1,30 +1,39 @@
-# 機能の移動
+# Moving Features
 
-機能を適切な場所に移動するリファクタリング手法。
+Refactoring techniques for moving behavior and data to the class or module where they belong. Code examples use Python to illustrate language-agnostic refactoring mechanics; adapt idioms and type checks to the target language.
 
-## 目次
+## Table of Contents
 
 - [Move Function](#move-function)
 - [Move Field](#move-field)
 - [Extract Class](#extract-class)
 - [Inline Class](#inline-class)
 - [Hide Delegate](#hide-delegate)
+- [Remove Middle Man](#remove-middle-man)
 
 ---
 
 ## Move Function
 
-関数を別のクラスへ移動。
+Move a function to the class whose data and responsibilities it uses most.
 
-### 動機
+### Motivation
 
-- 関数が他クラスのデータをより多く使用
-- モジュール性の向上
+- The function references another class's data more than its own
+- Improve cohesion and modularity
 
 ### Before
 
 ```python
+class AccountType:
+    def __init__(self, is_premium):
+        self.is_premium = is_premium
+
 class Account:
+    def __init__(self, account_type, days_overdrawn):
+        self.account_type = account_type
+        self.days_overdrawn = days_overdrawn
+
     def overdraft_charge(self):
         if self.account_type.is_premium:
             result = 10
@@ -39,6 +48,9 @@ class Account:
 
 ```python
 class AccountType:
+    def __init__(self, is_premium):
+        self.is_premium = is_premium
+
     def overdraft_charge(self, days_overdrawn):
         if self.is_premium:
             result = 10
@@ -49,6 +61,10 @@ class AccountType:
             return days_overdrawn * 1.75
 
 class Account:
+    def __init__(self, account_type, days_overdrawn):
+        self.account_type = account_type
+        self.days_overdrawn = days_overdrawn
+
     def overdraft_charge(self):
         return self.account_type.overdraft_charge(self.days_overdrawn)
 ```
@@ -57,12 +73,12 @@ class Account:
 
 ## Move Field
 
-フィールドを別のクラスへ移動。
+Move a field to the class that owns or primarily manipulates it, preserving existing attribute access and mutability during the transition.
 
-### 動機
+### Motivation
 
-- フィールドが他クラスでより多く使用
-- データ構造の改善
+- The field is more closely associated with another class
+- Keep related state grouped together cleanly
 
 ### Before
 
@@ -70,7 +86,7 @@ class Account:
 class Customer:
     def __init__(self):
         self.name = ""
-        self.discount_rate = 0.0  # 契約に関連
+        self.discount_rate = 0.0  # belongs to the contract
 
 class Contract:
     def __init__(self):
@@ -80,31 +96,35 @@ class Contract:
 ### After
 
 ```python
-class Customer:
-    def __init__(self):
-        self.name = ""
-        self.contract = Contract()
-    
-    @property
-    def discount_rate(self):
-        return self.contract.discount_rate
-
 class Contract:
     def __init__(self):
         self.start_date = None
         self.discount_rate = 0.0
+
+class Customer:
+    def __init__(self):
+        self.name = ""
+        self.contract = Contract()
+
+    @property
+    def discount_rate(self):
+        return self.contract.discount_rate
+
+    @discount_rate.setter
+    def discount_rate(self, value):
+        self.contract.discount_rate = value
 ```
 
 ---
 
 ## Extract Class
 
-1つのクラスから新しいクラスを抽出。
+Split a class with too many responsibilities into two focused classes.
 
-### 動機
+### Motivation
 
-- クラスの責任が多すぎる
-- 一部のデータが常に一緒に使われる
+- A class is growing too large or changing for multiple reasons
+- A subset of fields and methods always changes together
 
 ### Before
 
@@ -114,7 +134,7 @@ class Person:
         self.name = ""
         self.office_area_code = ""
         self.office_number = ""
-    
+
     def telephone_number(self):
         return f"({self.office_area_code}) {self.office_number}"
 ```
@@ -126,7 +146,7 @@ class TelephoneNumber:
     def __init__(self, area_code="", number=""):
         self.area_code = area_code
         self.number = number
-    
+
     def __str__(self):
         return f"({self.area_code}) {self.number}"
 
@@ -134,7 +154,7 @@ class Person:
     def __init__(self):
         self.name = ""
         self.office_telephone = TelephoneNumber()
-    
+
     def telephone_number(self):
         return str(self.office_telephone)
 ```
@@ -143,12 +163,12 @@ class Person:
 
 ## Inline Class
 
-クラスの中身を別のクラスに統合。
+Fold a class that no longer carries enough responsibility back into its caller.
 
-### 動機
+### Motivation
 
-- クラスがほとんど責任を持たない
-- 以前のリファクタリングで役割が減少
+- The class does almost nothing on its own
+- Earlier refactorings moved most of its behavior elsewhere
 
 ### Before
 
@@ -176,17 +196,17 @@ class Shipment:
 
 ## Hide Delegate
 
-委譲を隠蔽。
+Add a delegating method on a collaborator so callers do not reach through its internal structure.
 
-### 動機
+### Motivation
 
-- クライアントが内部構造を知りすぎている
-- カプセル化の向上
+- Callers know too much about internal object chains
+- Reduce coupling and improve encapsulation
 
 ### Before
 
 ```python
-# クライアントコード
+# Client code navigates through department
 manager = person.department.manager
 ```
 
@@ -194,10 +214,13 @@ manager = person.department.manager
 
 ```python
 class Person:
+    def __init__(self, department):
+        self.department = department
+
     def get_manager(self):
         return self.department.manager
 
-# クライアントコード
+# Client code asks Person directly
 manager = person.get_manager()
 ```
 
@@ -205,31 +228,42 @@ manager = person.get_manager()
 
 ## Remove Middle Man
 
-過度な委譲を排除。
+Expose the delegate directly when a class accumulates too many trivial pass-through methods.
+
+### Motivation
+
+- Almost every new method on the delegate forces another forwarding method on the wrapper class
+- Pass-through boilerplate obscures the class's real responsibilities
 
 ### Before
 
 ```python
 class Person:
+    def __init__(self, department):
+        self._department = department
+
     def get_manager(self):
-        return self.department.manager
-    
+        return self._department.manager
+
     def get_department_code(self):
-        return self.department.code
-    
+        return self._department.code
+
     def get_department_name(self):
-        return self.department.name
-    # 多すぎる委譲メソッド...
+        return self._department.name
+    # Too many trivial forwarding methods...
 ```
 
 ### After
 
 ```python
 class Person:
+    def __init__(self, department):
+        self._department = department
+
     @property
     def department(self):
         return self._department
 
-# クライアントが直接アクセス
+# Client accesses the delegate directly
 manager = person.department.manager
 ```

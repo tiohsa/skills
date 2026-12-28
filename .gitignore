@@ -1,11 +1,11 @@
 docs/implementation-decisions/
 docs/new-skills/
-scripts/
+/scripts/
 results/
 evals/
 .venv
 reports/
-results/
+skills/*-reports/
 .agents/
 .antigravitycli/
 .backup/

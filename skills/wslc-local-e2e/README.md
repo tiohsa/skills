@@ -25,7 +25,7 @@ Windows 環境の PowerShell から `wslc.exe`（WSL Containers）を利用し�
 
 ### プロンプト例
 
-対象構成（単一 / 複数サービス）、使用ポート、`Containerfile` の有無、テスト実行コマンドを添えて依頼します。
+対象構成（単一 / 複数サービス）、使用ポート、`Containerfile` / `Dockerfile`（既定以外のファイル名は `-f` 指定）の有無、テスト実行コマンドを添えて依頼します。
 
 - 「`Containerfile` からローカル API（ポート 8000）をビルドして、`wslc-local-e2e` を使って PowerShell から `npm run test:e2e` を回し、終了後に確実にコンテナを停止するスクリプトを作ってください。」
 - 「Redis とアプリを `wslc.exe` で順番に起動して E2E テストを実行し、失敗時にログを出して逆順停止する PowerShell スクリプトを設計してください。」
@@ -40,8 +40,8 @@ Windows 環境の PowerShell から `wslc.exe`（WSL Containers）を利用し�
 ## ガードレールと前提条件・制限事項
 
 - **前提条件**: Windows 上の WSL 2.9.3 以降で `wslc.exe` が利用可能であること（`wsl --version` / `wslc version` で確認）。
-- **Read-Only デフォルト**: 明示的な指示がない限り、PowerShell スクリプトや `Containerfile` はチャット上に提示するのみで、ワークスペースのファイルを無断で作成・上書きしません。
+- **Read-Only デフォルト**: 明示的な指示がない限り、PowerShell スクリプトや `Containerfile` / `Dockerfile` はチャット上に提示するのみで、ワークスペースのファイルを無断で作成・上書きしません。
 - **サイレント環境変更の禁止**: `wsl --update` やツールインストールを自動実行しません。
-- **破壊的操作の事前確認**: `wslc container prune`、`wslc image prune`、`wslc system session terminate` などの影響が大きい操作は、影響範囲を明示してユーザーの事前確認を求めます。
+- **破壊的操作の事前確認**: `wslc container prune`、`wslc image prune`、`wslc container stop`（共有・長期稼働コンテナに対する停止）、`wslc system session terminate` などの影響が大きい操作は、影響範囲を明示してユーザーの事前確認を求めます。
 - **機密情報のマスキング**: シークレットは環境変数経由で注入し、出力やログでは `<REDACTED>` にマスクします。
 - **制限事項**: `wslc` のネイティブ CLI 操作に特化しており、Compose 互換実行や Docker Engine API ソケット依存のワークフローは対象外です。

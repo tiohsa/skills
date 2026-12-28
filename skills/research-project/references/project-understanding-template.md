@@ -7,7 +7,7 @@
 | Commit Hash | `[git rev-parse --short HEAD or N/A]` |
 | Target Scope | `[full repository or monorepo package/app]` |
 
-> Remove all placeholders (`TODO`, `TBD`, bracketed text, blank rows/bullets) before finalizing; use `未確認`, `該当なし`, or `要確認` (or `Unconfirmed` / `N/A`) where needed. Anchor claims with `path` + symbol name (optional `:line`), mark unexecuted commands `(unverified)`, list environment variable key names only (no secret values), and link to accurate `README.md` / `AGENTS.md` sections instead of duplicating them.
+> Remove this guidance block and all placeholders (`TODO`, `TBD`, bracketed text, blank rows/bullets) before finalizing; keep intentional `[Inference]` tags, and use `Unconfirmed`, `N/A`, or `Needs Verification` where needed. Anchor claims with `path` + symbol name (optional `:line`), mark unexecuted commands `(unverified)`, list environment variable key names only (no secret values), and link to accurate `README.md` / `AGENTS.md` sections instead of duplicating them.
 
 ## Table of Contents
 
@@ -56,7 +56,7 @@
 
 ## Architecture & Diagrams
 
-Describe the main modules, boundaries, and dependency direction. Keep at most 3 Mermaid diagrams total, each with <= 15 nodes and <= 2 `subgraph` levels; quote labels containing Japanese, spaces, or special characters; avoid `style`/`classDef`; use `-.->` with `[Inference]` for unverified edges; mask real hostnames/IPs/secrets with abstract labels.
+<!-- Remove before finalizing: Describe the main modules, boundaries, and dependency direction. Keep at most 3 Mermaid diagrams total, each with <= 15 nodes and <= 2 subgraph levels; quote flowchart node labels and stateDiagram-v2 descriptions containing Japanese, spaces, or special characters (do not quote sequenceDiagram participants/messages); avoid style/classDef; use -.-> with [Inference] for unverified edges; mask real hostnames/IPs/secrets/internal vault resource names with abstract labels. -->
 
 ### System & Module Architecture (Required)
 
@@ -73,15 +73,15 @@ flowchart TD
 
 ### Primary Request / Data Flow (Conditional)
 
-Include when a primary flow crosses multiple layers from entry (HTTP/CLI/Event) to persistence or external integrations; otherwise remove this subsection. Add an optional 3rd diagram (`stateDiagram-v2` or `flowchart`) only when async jobs, state transitions, or environment boundaries are critical.
+<!-- Remove before finalizing: Include when a primary flow crosses multiple layers from entry (HTTP/CLI/Event) to persistence or external integrations; otherwise remove this subsection. Add an optional 3rd diagram (stateDiagram-v2 or flowchart) only when async jobs, state transitions, or environment boundaries are critical. -->
 
 ```mermaid
 sequenceDiagram
-  participant Caller as "Caller"
-  participant Entry as "Entry Handler"
-  participant Core as "Core Service"
-  Caller->>Entry: "Request / Command"
-  Entry->>Core: "Invoke"
+  participant Caller as Caller
+  participant Entry as Entry Handler
+  participant Core as Core Service
+  Caller->>Entry: Request / Command
+  Entry->>Core: Invoke
 ```
 
 **Evidence:**

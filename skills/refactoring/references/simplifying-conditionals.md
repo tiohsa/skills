@@ -1,8 +1,8 @@
-# 条件式の単純化
+# Simplifying Conditionals
 
-条件分岐を整理するリファクタリング手法。
+Refactoring techniques for untangling and clarifying conditional logic. Code examples use Python to illustrate language-agnostic refactoring mechanics; adapt idioms and type checks to the target language.
 
-## 目次
+## Table of Contents
 
 - [Decompose Conditional](#decompose-conditional)
 - [Consolidate Conditional Expression](#consolidate-conditional-expression)
@@ -10,53 +10,74 @@
 - [Replace Conditional with Lookup Table](#replace-conditional-with-lookup-table)
 - [Replace Conditional with Polymorphism](#replace-conditional-with-polymorphism)
 - [Introduce Special Case](#introduce-special-case)
+- [When to Apply](#when-to-apply)
 
 ---
 
 ## Decompose Conditional
 
-複雑な条件式を分解。
+Extract the condition and each branch of a complex conditional into well-named methods or functions.
 
-### 動機
+### Motivation
 
-- 条件式の意図を明確に
-- 各分岐の処理を独立して理解
+- Make the intent of the condition immediately readable
+- Allow each branch calculation to be understood independently
 
 ### Before
 
 ```python
-def calculate_charge(date, quantity):
-    if date < SUMMER_START or date > SUMMER_END:
-        charge = quantity * self.winter_rate + self.winter_service_charge
-    else:
-        charge = quantity * self.summer_rate
-    return charge
+class Billing:
+    def __init__(self, summer_start, summer_end, summer_rate, winter_rate, winter_service_charge):
+        self.summer_start = summer_start
+        self.summer_end = summer_end
+        self.summer_rate = summer_rate
+        self.winter_rate = winter_rate
+        self.winter_service_charge = winter_service_charge
+
+    def calculate_charge(self, date, quantity):
+        if date < self.summer_start or date > self.summer_end:
+            charge = quantity * self.winter_rate + self.winter_service_charge
+        else:
+            charge = quantity * self.summer_rate
+        return charge
 ```
 
 ### After
 
 ```python
-def calculate_charge(date, quantity):
-    if is_summer(date):
-        return summer_charge(quantity)
-    else:
-        return winter_charge(quantity)
+class Billing:
+    def __init__(self, summer_start, summer_end, summer_rate, winter_rate, winter_service_charge):
+        self.summer_start = summer_start
+        self.summer_end = summer_end
+        self.summer_rate = summer_rate
+        self.winter_rate = winter_rate
+        self.winter_service_charge = winter_service_charge
 
-def is_summer(date):
-    return SUMMER_START <= date <= SUMMER_END
+    def calculate_charge(self, date, quantity):
+        if self.is_summer(date):
+            return self.summer_charge(quantity)
+        return self.winter_charge(quantity)
 
-def summer_charge(quantity):
-    return quantity * self.summer_rate
+    def is_summer(self, date):
+        return self.summer_start <= date <= self.summer_end
 
-def winter_charge(quantity):
-    return quantity * self.winter_rate + self.winter_service_charge
+    def summer_charge(self, quantity):
+        return quantity * self.summer_rate
+
+    def winter_charge(self, quantity):
+        return quantity * self.winter_rate + self.winter_service_charge
 ```
 
 ---
 
 ## Consolidate Conditional Expression
 
-同じ結果を持つ条件を統合。
+Combine separate checks that share the exact same outcome into one named predicate.
+
+### Motivation
+
+- Make it clear that multiple conditions represent a single conceptual rule
+- Prepare the consolidated predicate for extraction and reuse
 
 ### Before
 
@@ -68,7 +89,7 @@ def disability_amount(employee):
         return 0
     if employee.is_part_time:
         return 0
-    # 通常の計算
+    return employee.base_disability_amount()
 ```
 
 ### After
@@ -77,24 +98,26 @@ def disability_amount(employee):
 def disability_amount(employee):
     if is_not_eligible_for_disability(employee):
         return 0
-    # 通常の計算
+    return employee.base_disability_amount()
 
 def is_not_eligible_for_disability(employee):
-    return (employee.seniority < 2 or
-            employee.months_disabled > 12 or
-            employee.is_part_time)
+    return (
+        employee.seniority < 2
+        or employee.months_disabled > 12
+        or employee.is_part_time
+    )
 ```
 
 ---
 
 ## Replace Nested Conditional with Guard Clauses
 
-ネストした条件をガード節に置換。
+Return early for special or boundary cases so the main path stays flat.
 
-### 動機
+### Motivation
 
-- ネストを減らして可読性向上
-- 特殊ケースを先に処理
+- Reduce nesting and cognitive load
+- Separate edge cases from the normal flow
 
 ### Before
 
@@ -125,13 +148,13 @@ def get_payment_amount(employee):
 
 ## Replace Conditional with Lookup Table
 
-単純な値や関数を選ぶだけの分岐をテーブル参照に置換。
+Replace branching that only selects a simple value or handler by key with a dictionary or map lookup.
 
-### 動機
+### Motivation
 
-- 分岐ごとの差分が小さい
-- 新しいケースを追加しやすい
-- ポリモーフィズムほどの構造は不要
+- Differences between branches are small and uniform
+- Adding a new case requires one table entry instead of editing control flow
+- Avoids unnecessary class hierarchy overhead when polymorphism is overkill
 
 ### Before
 
@@ -159,33 +182,34 @@ def category_multiplier(category):
     return CATEGORY_MULTIPLIERS.get(category, 1)
 ```
 
-### 手順
+### Steps
 
-1. 各分岐の条件と戻り値を表に移す
-2. 元の default/else と同じ fallback を設定する
-3. 未知の値、空入力、既存ケースのテストを通す
+1. Move each branch's key and return value into a table/dictionary
+2. Preserve the original default/else fallback value
+3. Verify known cases, unknown keys, and empty inputs with tests
 
 ---
 
 ## Replace Conditional with Polymorphism
 
-条件分岐をポリモーフィズムに置換。
+Replace repeated type-based branching with subclass methods dispatched polymorphically, preserving unknown-type fallback behavior.
 
-### 動機
+### Motivation
 
-- タイプによる分岐が複数箇所に存在
-- 新しいタイプ追加を容易に
-- Open/Closed原則を適用
+- Type-based branching appears across multiple places
+- Adding a new type becomes localized to a new subclass
+- Supports the Open/Closed Principle without forcing changes across callers
 
 ### Before
 
 ```python
 class Bird:
-    def __init__(self, type):
-        self.type = type
-        self.number_of_coconuts = 0
-        self.voltage = 0
-    
+    def __init__(self, bird_type, number_of_coconuts=0, voltage=0, is_nailed=False):
+        self.type = bird_type
+        self.number_of_coconuts = number_of_coconuts
+        self.voltage = voltage
+        self.is_nailed = is_nailed
+
     def get_speed(self):
         if self.type == "european":
             return 35
@@ -199,7 +223,9 @@ class Bird:
 ### After
 
 ```python
-class Bird:
+from abc import ABC, abstractmethod
+
+class Bird(ABC):
     @abstractmethod
     def get_speed(self):
         pass
@@ -209,51 +235,64 @@ class EuropeanSwallow(Bird):
         return 35
 
 class AfricanSwallow(Bird):
-    def __init__(self):
-        self.number_of_coconuts = 0
-    
+    def __init__(self, number_of_coconuts=0):
+        self.number_of_coconuts = number_of_coconuts
+
     def get_speed(self):
         return 40 - 2 * self.number_of_coconuts
 
 class NorwegianBlueParrot(Bird):
-    def __init__(self):
-        self.voltage = 0
-        self.is_nailed = False
-    
+    def __init__(self, voltage=0, is_nailed=False):
+        self.voltage = voltage
+        self.is_nailed = is_nailed
+
     def get_speed(self):
         return 0 if self.is_nailed else 10 + self.voltage / 10
+
+class UnknownBird(Bird):
+    def get_speed(self):
+        return None
+
+def create_bird(bird_type, number_of_coconuts=0, voltage=0, is_nailed=False):
+    if bird_type == "european":
+        return EuropeanSwallow()
+    if bird_type == "african":
+        return AfricanSwallow(number_of_coconuts)
+    if bird_type == "norwegian_blue":
+        return NorwegianBlueParrot(voltage, is_nailed)
+    return UnknownBird()
 ```
 
-### 手順
+### Steps
 
-1. 条件分岐の各ケースに対応するサブクラスを作成
-2. 条件分岐のロジックを各サブクラスのメソッドに移動
-3. ファクトリーメソッドを作成して適切なサブクラスを返す
-4. 条件分岐をポリモーフィックな呼び出しに置換
+1. Create a subclass for each case in the conditional (including a fallback class if unknown types are handled)
+2. Move each branch's logic into the matching subclass method
+3. Add a factory function returning the appropriate subclass instance
+4. Replace callers' conditional branches with polymorphic calls
 
 ---
 
 ## Introduce Special Case
 
-特殊ケースを専用オブジェクトで処理。
+Replace repeated `None`/missing-value checks with a dedicated special-case object providing default behavior.
 
-### 動機
+### Motivation
 
-- null/特殊値チェックの重複を削減
-- 特殊ケースの振る舞いを一箇所に集約
+- Eliminate duplicated null/special-value checks across callers
+- Keep default behavior for missing objects defined in one place
 
 ### Before
 
 ```python
 class Site:
-    def __init__(self):
-        self._customer = None
-    
+    def __init__(self, customer=None):
+        self._customer = customer
+
     @property
     def customer(self):
         return self._customer
 
-# 使用側
+# Callers check explicitly for None
 customer_name = "occupant" if site.customer is None else site.customer.name
 billing_plan = BillingPlan.basic() if site.customer is None else site.customer.billing_plan
 ```
@@ -265,29 +304,33 @@ class UnknownCustomer:
     @property
     def name(self):
         return "occupant"
-    
+
     @property
     def billing_plan(self):
         return BillingPlan.basic()
 
 class Site:
+    def __init__(self, customer=None):
+        self._customer = customer
+
     @property
     def customer(self):
-        return self._customer if self._customer else UnknownCustomer()
+        return UnknownCustomer() if self._customer is None else self._customer
 
-# 使用側
+# Callers no longer duplicate None checks
 customer_name = site.customer.name
 billing_plan = site.customer.billing_plan
 ```
 
 ---
 
-## 適用の判断
+## When to Apply
 
-| 状況 | 適用パターン |
-|------|-------------|
-| 条件と結果の意図が不明 | Decompose Conditional |
-| 同じ結果の条件が分散 | Consolidate Conditional |
-| ネストが深い | Guard Clauses |
-| タイプで分岐（複数箇所） | Polymorphism |
-| null/特殊値チェックの重複 | Special Case |
+| Situation | Pattern |
+| --- | --- |
+| Condition and branch intent are unclear | Decompose Conditional |
+| Multiple conditions lead to the same result | Consolidate Conditional Expression |
+| Deeply nested conditionals obscure the main path | Replace Nested Conditional with Guard Clauses |
+| Branches simply map keys to values or handlers | Replace Conditional with Lookup Table |
+| Type-based branching is duplicated across multiple sites | Replace Conditional with Polymorphism |
+| `None` or special-value checks are repeated across callers | Introduce Special Case |

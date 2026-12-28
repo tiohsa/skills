@@ -1,110 +1,97 @@
-# デバッグ技法
+# Debugging Techniques (Postmortem Context)
 
-問題の特定と解決のための実用的なテクニック。
+Concise techniques for reading supporting artifacts (stack traces, logs, and regression history) during a postmortem RCA. For active live repository triage, use `bug-investigator`.
 
-## 目次
+## Table of Contents
 
-- [スタックトレースの分析](#スタックトレースの分析)
-- [ログ分析](#ログ分析)
-- [二分探索デバッグ](#二分探索デバッグ)
-- [ラバーダック・デバッグ](#ラバーダックデバッグ)
+- [Stack Trace Analysis](#stack-trace-analysis)
+- [Log Analysis](#log-analysis)
+- [Binary Search Debugging](#binary-search-debugging)
+- [Rubber Duck Debugging](#rubber-duck-debugging)
 
 ---
 
-## スタックトレースの分析
+## Stack Trace Analysis
 
-エラー発生時の呼び出し履歴を読み解く。
+Read the call chain captured at failure time to locate the throwing frame:
 
-### 読み方の手順
+1. **Find the origin frame**: Frame order varies by runtime (Python prints the throw site at the bottom; JavaScript/Java print it at the top).
+2. **Locate application code**: Skip framework/library internals first and inspect the closest frame owned by your application.
+3. **Read the error type and message**: Pair the exception class with the failing operation and state.
 
-1. **一番上（または一番下）を見る**: 言語によってエラーの発生元が表示される位置が異なる（Pythonは下、JSは上など）。
-2. **自分のコードを探す**: ライブラリやフレームワークのコードは無視し、自分が書いたファイルの行を探す。
-3. **エラーメッセージを読む**: 何が起きたかを理解する。
-
-### 例（Python）
-
-```
+```text
 Traceback (most recent call last):
   File "main.py", line 15, in <module>
-    process_data(user_input)
-  File "main.py", line 8, in process_data    <-- 自分のコード
+    process_data(payload)
+  File "main.py", line 8, in process_data      # application frame
     return calculate_ratio(items)
-  File "utils.py", line 42, in calculate_ratio <-- 自分のコード
+  File "utils.py", line 42, in calculate_ratio # origin application frame
     return total / count
-ZeroDivisionError: division by zero           <-- エラー原因
+ZeroDivisionError: division by zero            # failure reason
 ```
 
-**分析**: `utils.py` の 42行目で `count` が 0 になっているため、ゼロ除算が発生した。
+**Postmortem takeaway**: Frame `utils.py:42` shows `count` reached `0` without an upstream empty-input guard.
 
 ---
 
-## ログ分析
+## Log Analysis
 
-推測ではなく事実に基づいたデバッグを行う。
+Ground causal claims in structured logs rather than memory or assumptions.
 
-### ログレベルの活用
+### Log Levels
+- **ERROR**: Failure requiring immediate attention or alerting.
+- **WARN**: Unexpected or degraded state that allowed execution to continue.
+- **INFO**: Key lifecycle milestones (job start/stop, state transitions).
+- **DEBUG**: Detailed diagnostic context (development or temporary investigation only).
 
-- **ERROR**: 即時対応が必要なエラー
-- **WARN**: 問題の可能性があるが継続可能
-- **INFO**: 正常な動作の記録（開始、終了など）
-- **DEBUG**: 開発時の詳細情報（変数の値など）
+### Structured Logging & Redaction
 
-### printデバッグ vs ロガー
-
-一時的な確認には `print` も有効だが、持続的な解析にはロガーを使用する。
+Use structured loggers instead of ad-hoc `print` statements, and **never log raw credentials, tokens, passwords, PII, user IDs, or sensitive variable/state payloads**. Use opaque correlation IDs and replace sensitive fields with `<REDACTED>`.
 
 ```python
-# ❌ print
+# Unsafe: dumps raw object state and potential PII/secrets
 print(f"User: {user}")
 
-# ✅ logger
-logger.info("User login attempt", extra={"user_id": user.id})
+# Safer: structured event with correlation ID and redacted identity
+logger.info(
+    "Login attempt failed",
+    extra={"request_id": request_id, "account": "<REDACTED>", "reason": "invalid_token"},
+)
 ```
 
-### ログに含めるべき情報
-
-- タイムスタンプ
-- トランザクションID（リクエストID）
-- ユーザーID
-- コンテキスト情報（変数の値、状態）
+### Safe Context Fields to Include
+- Timestamp (UTC, millisecond precision)
+- Correlation / request / trace ID
+- Redacted identifiers and non-sensitive operational metadata (status code, retry count, duration, sanitized error class)
 
 ---
 
-## 二分探索デバッグ
+## Binary Search Debugging
 
-問題の範囲を効率的に絞り込む。
+Halve the search space when tracing a failure across long pipelines or commit ranges:
 
-### 手順
+1. **Define bounds**: Identify a known good point (`A`) and a failing point (`B`).
+2. **Inspect the midpoint (`M`)**:
+   - Failure already present at `M` -> defect is in `A..M`.
+   - State still valid at `M` -> defect is in `M..B`.
+3. **Repeat** until the failing step or commit is isolated.
 
-1. **範囲を定義**: 正常に動いていた地点（A）と、エラーが起きる地点（B）を特定。
-2. **中間点をチェック**: AとBの中間（M）で状態を確認。
-   - Mでエラー → 問題はA〜Mの間
-   - Mで正常 → 問題はM〜Bの間
-3. **繰り返し**: 範囲を半分ずつ狭めていく。
+### Regression Bisection (`git bisect`)
 
-### git bisect
-
-Gitの履歴からバグが混入したコミットを特定する。
+> **Guardrail**: `git bisect` mutates checkout state. Obtain **explicit user approval before running it**, and always run **`git bisect reset`** afterward to restore the original branch/HEAD.
 
 ```bash
 git bisect start
-git bisect bad            # 現在のコミットはバグあり
-git bisect good <commit>  # 過去の正常なコミット
-# 自動的にチェックアウトされるので、動作確認して
-git bisect good  # または git bisect bad
-# を繰り返す
+git bisect bad              # known failing commit
+git bisect good <commit>    # known working commit
+# Repeat check at each checked-out commit:
+git bisect good             # or: git bisect bad
+# Always restore the workspace when finished:
+git bisect reset
 ```
 
 ---
 
-## ラバーダック・デバッグ
+## Rubber Duck Debugging
 
-問題を誰か（あるいはアヒルのおもちゃ）に説明することで解決策を見つける。
-
-### 手順
-
-1. エラーの内容と、コードが何をしているかを一行ずつ説明する。
-2. 説明している途中で、自分の思い込みや論理の飛躍に気づくことが多い。
-3. 「あ！わかった！」となる。
-
-**効果**: 脳のモードが「書く」から「説明する」に切り替わり、客観的な視点が得られる。
+Explain the failure and expected control flow line by line in plain language. Shifting from scanning code to articulating assumptions often exposes hidden preconditions, skipped branches, or flawed invariants.

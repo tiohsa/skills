@@ -107,6 +107,8 @@ Generate clear, user-facing release notes from code changes without exposing int
 
 ### Guardrails
 - **Read-Only Default**: Output release notes in chat only. Do not edit `CHANGELOG.md` or repository files unless explicitly asked.
+- **No Silent Environment Changes**: Never auto-install missing tools (such as `git`) or modify repository configuration.
+- **No Agent Config Directory Access**: Never read or reference agent-internal configuration directories; pass settings via explicit parameters or environment variables.
 - **No Fabrication**: Include only changes supported by the provided diff, commits, or PR description.
 - **Sensitive Data Redaction**: Replace any exposed tokens, internal URLs, or credentials with `<REDACTED>`.
 
@@ -124,14 +126,18 @@ Generate clear, user-facing release notes from code changes without exposing int
 Confirm every bullet maps to an actual change, contains no internal jargon or secrets, and matches the format below.
 
 ### Output Format
-#### Breaking Changes
+Use the following Markdown sections (omit empty sections):
+
+```markdown
+### Breaking Changes
 - **<Area>**: <What changed and migration action required>
 
-#### Features
+### Features
 - **<Area>**: <User-visible capability added>
 
-#### Fixes
+### Fixes
 - **<Area>**: <Bug resolved and observable effect>
+```
 
 ## Examples
 
@@ -168,7 +174,7 @@ Confirm every bullet maps to an actual change, contains no internal jargon or se
   - **Why it fails**: Violates Single Responsibility, uses vague filler words, lacks `Use when ...` trigger phrasing in the first 57 characters, omits non-trigger boundaries, and causes frequent false activation.
 - **Good**:
   > `Use when reviewing pull requests or git diffs for security, layer, and complexity defects. Do not use for writing code fixes.`
-  - **Why it works**: Places `Use when ...` at the very start (within 57 chars), stays concise (125 chars, inside the 50–150 char target), avoids vague words, and defines an explicit non-trigger boundary.
+  - **Why it works**: Places `Use when ...` at the very start (within 57 chars), stays concise (125 chars, inside the 50-150 char target), avoids vague words, and defines an explicit non-trigger boundary.
 
 ---
 

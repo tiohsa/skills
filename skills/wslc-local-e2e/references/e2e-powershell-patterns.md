@@ -18,8 +18,10 @@ Basic pattern for starting a clean container per test run and guaranteeing stop/
 $ErrorActionPreference = "Stop"
 
 $ImageTag = "myapp:e2e"
-$ContainerName = "myapp-e2e-$(Get-Random -Minimum 1000 -Maximum 9999)"
+$RunId = [guid]::NewGuid().ToString("N").Substring(0, 8)
+$ContainerName = "myapp-e2e-$RunId"
 $HostPort = 8080
+$started = $false
 
 try {
     wslc version | Out-Null
@@ -36,18 +38,29 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to start container '$ContainerName'."
     }
+    $started = $true
 
     # Add readiness check and test execution here (e.g., Wait-HttpReady, npm run test:e2e, pytest)
     # Check $LASTEXITCODE -ne 0 after native test runner invocations.
 } finally {
-    wslc container stop $ContainerName 2>$null
+    if ($started) {
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            wslc container stop $ContainerName 2>$null | Out-Null
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
+    }
 }
 ```
 
 ### Design Notes
 
 - Always include `--rm` so the container is removed automatically when stopped.
-- Append a random suffix or run identifier to `--name` to avoid collisions with parallel runs or stale containers.
+- Append a short GUID suffix (`[guid]::NewGuid().ToString("N").Substring(0, 8)`) to `--name` to avoid collisions with parallel runs or stale containers.
+- Check host port availability before launch (for example, `Get-NetTCPConnection -LocalPort $HostPort -State Listen -ErrorAction SilentlyContinue`) to catch port conflicts early.
+- Guard teardown with `$started` and wrap `wslc container stop ... 2>$null` with `$ErrorActionPreference = "Continue"` inside `try / finally` so PowerShell 5.1 and strict PowerShell 7.3+ never abort cleanup on native stderr.
 - Never hardcode secrets passed with `-e`; inject them from runtime environment variables (for example, `-e "API_KEY=$env:TEST_API_KEY"`) and redact exposed values as `<REDACTED>` in logs or output.
 
 ---
@@ -80,17 +93,22 @@ function Wait-TcpPort {
         [Parameter(Mandatory)] [int]$Port,
         [int]$TimeoutSeconds = 30
     )
-    $previousProgress = $ProgressPreference
-    $ProgressPreference = "SilentlyContinue"
-    try {
-        for ($i = 0; $i -lt $TimeoutSeconds; $i++) {
-            if (Test-NetConnection -ComputerName $TargetHost -Port $Port -InformationLevel Quiet -WarningAction SilentlyContinue) {
+    $deadline = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while ([datetime]::UtcNow -lt $deadline) {
+        $client = [System.Net.Sockets.TcpClient]::new()
+        try {
+            $remainingMs = [int][Math]::Max(1, ($deadline - [datetime]::UtcNow).TotalMilliseconds)
+            $attemptMs = [Math]::Min(2000, $remainingMs)
+            $connectTask = $client.ConnectAsync($TargetHost, $Port)
+            if ($connectTask.Wait($attemptMs) -and $client.Connected) {
                 return
             }
-            Start-Sleep -Seconds 1
+        } catch {
+            # Retry until deadline expires
+        } finally {
+            $client.Dispose()
         }
-    } finally {
-        $ProgressPreference = $previousProgress
+        Start-Sleep -Seconds 1
     }
     throw "Port ${TargetHost}:${Port} did not open within ${TimeoutSeconds}s."
 }
@@ -101,8 +119,10 @@ try {
         throw "wslc is unavailable or returned a non-zero exit code."
     }
 
+    $runId = [guid]::NewGuid().ToString("N").Substring(0, 8)
+
     # 1. Start dependency services first (e.g., Redis / DB)
-    $redisName = "e2e-redis-$(Get-Random -Minimum 1000 -Maximum 9999)"
+    $redisName = "e2e-redis-$runId"
     Start-ManagedContainer -Name $redisName -RunArgs @("-p", "6379:6379", "redis:7-alpine")
     Wait-TcpPort -Port 6379 -TimeoutSeconds 20
 
@@ -112,7 +132,7 @@ try {
         throw "Image build failed for 'app:e2e'."
     }
 
-    $appName = "e2e-app-$(Get-Random -Minimum 1000 -Maximum 9999)"
+    $appName = "e2e-app-$runId"
     Start-ManagedContainer -Name $appName -RunArgs @(
         "-p", "8000:8000",
         "-e", "REDIS_HOST=host.wslc.internal",
@@ -127,19 +147,38 @@ try {
         throw "E2E tests failed with exit code $LASTEXITCODE."
     }
 } catch {
-    Write-Warning "E2E run failed. Dumping container logs..."
-    foreach ($name in $StartedContainers) {
-        Write-Host "=== Logs: $name ==="
-        wslc container logs $name 2>&1 | Select-Object -Last 50
+    Write-Warning "E2E run failed. Dumping container logs (redact secrets/PII with <REDACTED> before sharing)..."
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        foreach ($name in $StartedContainers) {
+            Write-Host "=== Logs: $name ==="
+            wslc container logs $name 2>&1 | Select-Object -Last 50
+        }
+    } finally {
+        $ErrorActionPreference = $prevEap
     }
     throw
 } finally {
-    # Stop containers in reverse startup order
-    for ($i = $StartedContainers.Count - 1; $i -ge 0; $i--) {
-        wslc container stop $StartedContainers[$i] 2>$null
+    # Stop containers in reverse startup order; isolate stderr so dependency containers are never orphaned
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        for ($i = $StartedContainers.Count - 1; $i -ge 0; $i--) {
+            wslc container stop $StartedContainers[$i] 2>$null | Out-Null
+        }
+    } finally {
+        $ErrorActionPreference = $prevEap
     }
 }
 ```
+
+### Design Notes
+
+- **Host port conflicts**: Verify required host ports (e.g., `6379`, `8000`) are free before calling `wslc run -p`.
+- **Avoid exposing unauthenticated services on `0.0.0.0`**: Do not bind unauthenticated E2E containers (such as `redis:7-alpine`) on `0.0.0.0` on shared or untrusted networks. Check `wslc run --help` for host-IP binding syntax (e.g., `127.0.0.1:6379:6379`) when supported, or enable authentication via environment variables.
+- **Windows Firewall**: If the application container cannot reach host-exposed services via `host.wslc.internal`, check Windows Firewall rules for the target port.
+- **Log redaction**: Always redact tokens, credentials, and PII with `<REDACTED>` before pasting or summarizing dumped container logs.
 
 ---
 
@@ -153,15 +192,18 @@ function Wait-HttpReady {
         [Parameter(Mandatory)] [string]$Url,
         [int]$TimeoutSeconds = 30
     )
-    for ($i = 0; $i -lt $TimeoutSeconds; $i++) {
+    # -UseBasicParsing is included for PowerShell 5.1 compatibility
+    $deadline = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while ([datetime]::UtcNow -lt $deadline) {
         try {
             $res = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 2
             if ($res.StatusCode -ge 200 -and $res.StatusCode -lt 300) {
                 return
             }
         } catch {
-            Start-Sleep -Seconds 1
+            # Retry until deadline expires
         }
+        Start-Sleep -Seconds 1
     }
     throw "Endpoint $Url did not return 2xx within ${TimeoutSeconds}s."
 }
@@ -177,7 +219,7 @@ When an E2E test fails, diagnose in the following fixed order (stop after at mos
 # 1. Inspect running and exited containers
 wslc container list --all
 
-# 2. Check stdout/stderr logs
+# 2. Check stdout/stderr logs (redact secrets, tokens, or PII with <REDACTED> before sharing)
 wslc container logs <container-name>
 
 # 3. Inspect configuration, port mappings, and exit code
@@ -192,6 +234,15 @@ wslc exec <container-name> cat /etc/os-release
 
 ## 5. Safe Cleanup & Resource Reclamation
 
+### Read-Only Resource Inspection
+
+```powershell
+# Take a single resource-usage snapshot (read-only, non-streaming)
+wslc stats
+```
+
+### Destructive Prune Commands
+
 Repeated local E2E runs accumulate stopped containers, build cache, and unused images. The prune commands below are destructive; state their scope and ask the user to confirm before running them manually.
 
 ```powershell
@@ -200,7 +251,4 @@ wslc container prune
 
 # Remove unused images (destructive)
 wslc image prune
-
-# Take a single resource-usage snapshot (non-streaming)
-wslc stats
 ```

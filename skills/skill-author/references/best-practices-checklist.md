@@ -13,10 +13,10 @@
 ## 1. YAML Frontmatter & Discoverability
 - [ ] `name` is at most 64 characters, uses only lowercase letters, numbers, and hyphens (`-`), and matches the skill folder name.
 - [ ] Neither `name` nor `description` contains XML tags or reserved words.
-- [ ] `description` is concise (recommended 50–150 characters, target ≤ 200 characters; hard spec limit 1024), avoids vague filler words, and states what the skill does, when to use it, and when not to use it in third person.
-- [ ] `description` places the trigger (`Use when ...`) within the **first 57–60 characters** so harnesses with truncated skill lists surface activation criteria immediately.
+- [ ] `description` is concise (recommended 50-150 characters, target <= 200 characters; hard spec limit 1024), avoids vague filler words, and states what the skill does, when to use it, and when not to use it in third person.
+- [ ] `description` places the trigger (`Use when ...`) within the **first 57 characters (safe for 60-character previews)** so harnesses with truncated skill lists surface activation criteria immediately.
 - [ ] Frontmatter remains clear even if an agent truncates the initial skills list under a tight discovery budget (e.g., 2% context / ~8,000-character list cap).
-- [ ] YAML uses block syntax only (no inline bracket or brace flow collections); `metadata.author` is a quoted string and `metadata.tags` is a block list of 1–5 categorization items (or a quoted comma-separated string when targeting strict string-to-string Agent Skills API uploads).
+- [ ] YAML uses block syntax only (no inline bracket or brace flow collections); `metadata.author` is a quoted string and `metadata.tags` is a block list of 1-5 categorization items (or a quoted comma-separated string when targeting strict string-to-string Agent Skills API uploads).
 
 ## 2. Structure & Context Efficiency
 - [ ] The skill follows Single Responsibility (one cohesive job, not a monolithic "do everything" skill).
@@ -43,7 +43,7 @@
 - [ ] Scripts solve problems deterministically with explicit, helpful error handling and no unexplained magic constants.
 - [ ] Required packages and external tools are explicitly documented without assuming they are pre-installed; automatic installation is prohibited.
 - [ ] Destructive operations (deletions, force overwrites, external mutations) require explicit human confirmation.
-- [ ] Permission boundaries restrict file, command, and network access to the skill's stated scope; dangerous shell tools are not casually pre-approved in `allowed-tools`.
+- [ ] Permission boundaries restrict file, command, and network access to the skill's stated scope; when `allowed-tools` is declared (optional), dangerous shell tools are not casually pre-approved.
 - [ ] Never read, reference, or instruct access to agent-internal configuration directories (which may contain API keys or personal settings); pass configuration explicitly via parameters or environment variables.
 - [ ] No hardcoded secrets, PII, or host-specific local absolute paths (e.g., paths containing usernames) exist in any file, and outputs redact sensitive values with `<REDACTED>`.
 - [ ] No invisible, zero-width, or bidirectional (bidi) Unicode smuggling characters exist in any skill file.
@@ -53,7 +53,7 @@
 - [ ] **Deduplication**: Guidance and trigger scope do not duplicate or conflict with existing skills in the target catalog.
 - [ ] **Utility vs. Baseline**: The skill delivers measurable value over a no-skill baseline (higher correctness, fewer wasted steps, or lower token usage) rather than adding unnecessary overhead.
 - [ ] **Evaluation Suite**: At least three test scenarios exist (common functional task, edge/missing-context task, and negative/non-trigger task).
-- [ ] **Model Coverage**: Behavior is planned to be tested across both lightweight and flagship models to catch under-specification.
+- [ ] **Model Coverage (optional / when applicable)**: Behavior is planned to be tested across both lightweight and flagship models to catch under-specification.
 
 ## 6. Cross-LLM Compatibility Notes
 - **OpenAI Codex / GitHub Copilot**:
@@ -66,4 +66,4 @@
   - Place workspace skills under `.agents/skills/<skill-name>/` and personal skills in the environment's global skills directory (e.g., `~/.agents/skills/<skill-name>/`).
   - Always include black-box `--help` execution instructions for bundled scripts.
 - **Harnesses with ~60-character description previews (e.g., Hermes)**:
-  - Place the activation trigger (`Use when ...`) within the first 57 characters of `description`.
+  - Place the activation trigger (`Use when ...`) within the first 57 characters (safe for 60-character previews) of `description`.

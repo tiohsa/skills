@@ -1,6 +1,18 @@
-# Clean Code & Refactoring Techniques
+# Clean Code Design & Self-Review Techniques
 
-A practical collection of clean-code design and refactoring techniques for AI coding agent skills (`SKILL.md`). For core philosophy, priorities, and rule hierarchy, see [SKILL.md](../SKILL.md).
+A practical collection of clean-code design and self-review techniques for AI coding agent skills (`SKILL.md`). For core philosophy, priorities, and rule hierarchy, see [SKILL.md](../SKILL.md). For behavior-preserving refactoring of existing or legacy code, use the `refactoring` skill.
+
+## Table of Contents
+
+- [1. Naming](#1-naming)
+- [2. Functions](#2-functions)
+- [3. Conditionals & Control Flow](#3-conditionals--control-flow)
+- [4. Error Handling & Null Safety](#4-error-handling--null-safety)
+- [5. Data, Constants & Types](#5-data-constants--types)
+- [6. Classes & OO Design](#6-classes--oo-design)
+- [7. Coupling & Boundaries](#7-coupling--boundaries)
+- [8. Layout, Formatting & Comments](#8-layout-formatting--comments)
+- [Appendix: Self-Review Checklist (Detection Sign → Fix Action)](#appendix-self-review-checklist-detection-sign--fix-action)
 
 ---
 
@@ -81,14 +93,13 @@ A practical collection of clean-code design and refactoring techniques for AI co
 
 ---
 
-## 7. Coupling & Legacy Code
+## 7. Coupling & Boundaries
 
 - **Eliminate Artificial Coupling**: Do not place constants, enums, or utility functions in unrelated classes; put them in the module that owns that responsibility.
 - **Make Logical Dependencies Physical**: Eliminate implicit assumptions ("this constant must match that other class") by making the dependency explicit via method calls or arguments.
 - **Make Temporal Coupling Explicit**: When "call A before B" is required, have A return a value that B requires as an argument so the compiler catches ordering mistakes.
 - **Replace Bidirectional Associations with Unidirectional Ones**: Cut unnecessary mutual references and organize dependencies in a single direction.
 - **Dependency Injection (DIP / DI)**: Do not directly `new` external I/O (DB, email, etc.) or call `now()` / random generators inside business logic; inject interfaces, `Clock`, or generators via constructors.
-- **Isolate Dependencies with Seams**: For hard-to-test legacy code, introduce swappable boundaries—such as parameterizing constructors, extracting interfaces, or extracting implementations—before modifying behavior.
 - **Wrap Third-Party Boundaries**: Do not expose external library or framework APIs directly across the entire application; isolate them behind thin wrappers or adapters.
 
 ---
@@ -97,27 +108,15 @@ A practical collection of clean-code design and refactoring techniques for AI co
 
 - **Vertical Separation**: Declare local variables right before their first use, and place closely related functions (callers and callees) near each other in the file.
 - **Enforce Consistency**: Write similar operations in the same style and idioms throughout the project.
-- **Delete Dead Code & Commented-Out Code Immediately**: Remove unused functions, variables, commented-out code, and noise (such as redundant default constructors); rely on VCS for history.
+- **Remove Dead & Commented-Out Code Within Scope**: Remove unused code, variables, and commented-out blocks introduced or orphaned by the current change; for unrelated pre-existing dead code, report it or defer cleanup to `refactoring` rather than deleting it inline.
 - **Prefer Self-Documenting Code; Comment Only "Why"**: Express "What" through naming and function extraction; limit comments to "Why", warnings, complex algorithms, and public API docstrings.
 - **Eliminate Bad Comments**: Do not write redundant comments, outdated comments, changelogs, closing-brace comments, or emotional vents.
 
 ---
 
-## 9. Testing, TDD & Quality Gates
-
-- **TDD Cycle (Red → Green → Refactor)**: Write a failing test → make it pass with minimal implementation (obvious implementation / Fake It / triangulation) → remove formal and semantic duplication while keeping tests green.
-- **F.I.R.S.T. Principles**: Keep tests Fast, Independent, Repeatable, Self-Validating, and Timely.
-- **Given-When-Then Structure**: Keep test code as clean as production code, following Arrange-Act-Assert / Given-When-Then structure and one concept per test.
-- **Thorough Boundary & Regression Testing**: Focus on boundary conditions and do not skip seemingly obvious tests. Bugs tend to cluster, so add thorough regression tests wherever a bug is found.
-- **Reproducible Builds & Test Verification**: Maintain a state where builds, lints, and tests can be verified reproducibly using the repository's defined commands.
-- **Keep Safeguards Intact**: Never disable or comment out compiler warnings, lint rules, or failing tests to get past them.
-- **Separate Implementation from Refactoring**: Do not add features and refactor simultaneously; separate them into distinct steps or commits so tests pass at every stage.
-
----
-
 ## Appendix: Self-Review Checklist (Detection Sign → Fix Action)
 
-After changing code and before review, self-audit using the following detection signs (smell indicators). The target repository's `AGENTS.md`, linters, and language idioms take precedence.
+After changing code and before review, self-audit using the following detection signs (smell indicators). The target repository's `AGENTS.md` (if present), linters, and language idioms take precedence.
 
 | Area | Detection Sign (Before) | Fix Action (After) |
 | :--- | :--- | :--- |
@@ -132,4 +131,4 @@ After changing code and before review, self-audit using the following detection 
 | **ISP** | Implementations only throwing `UnsupportedOperationException`, or mocks with many unused methods | Split the interface into smaller ones by client purpose |
 | **DIP** | Business logic directly `new`s external dependencies or calls current time / random | Inject interfaces, `Clock`, or random generators via constructor arguments |
 | **Over-Engineering** | Proliferation of single-implementation interfaces with no planned swap | Revert to concrete classes |
-| **Noise** | Unused code or commented-out code remains | Delete immediately; rely on VCS for history |
+| **Noise** | Unused code or commented-out code left in the current change | Remove dead code introduced or orphaned by this change; report unrelated pre-existing dead code instead of deleting it silently |

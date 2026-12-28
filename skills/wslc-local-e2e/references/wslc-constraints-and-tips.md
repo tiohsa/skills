@@ -52,5 +52,5 @@ wslc settings
 - **Connecting to the Windows host**: Inside a container, `localhost` refers to the container itself. Use `host.wslc.internal` to reach mock servers or services listening on the Windows host.
 - **Published ports**: Expose container ports with `-p <host-port>:<container-port>` and connect from PowerShell using `http://localhost:<host-port>`.
 - **File I/O and development workflow**:
-  - To avoid cross-OS I/O bottlenecks, keep source files on the Linux filesystem where practical and exclude unnecessary files with `.dockerignore` / `.containerignore`.
-  - When bind-mounting Windows paths, watch for path formatting differences and CRLF/LF line-ending issues in shell scripts.
+  - **`wslc build` context**: Linux/WSL filesystem friendly; keep build source files on the Linux/WSL filesystem where practical to avoid cross-OS I/O bottlenecks, and exclude unnecessary files with `.dockerignore` / `.containerignore`.
+  - **`-v` bind mounts**: Containers run inside a separate `wslc` session VM; pass Windows paths (mapped via `virtiofs`), watch for path formatting differences and CRLF/LF line-ending issues in shell scripts, and confirm exact syntax with `wslc run --help`.

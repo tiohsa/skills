@@ -1,48 +1,48 @@
-# [タスク名] 実装判断ログ
+# [Task Name] Implementation Decision Log
 
-日付: YYYY-MM-DD
-ステータス: 記録中
-プロジェクトルート: `[absolute-or-project-relative-path]`
-参照元: `[仕様書・計画書・Issue・ユーザープロンプトなど]`
-実装対象: `[関連モジュール・機能・ファイルの概要]`
+Date: YYYY-MM-DD
+Status: In Progress
+Project Root: `[project-relative-path-or-repo-name]`
+Source: `[spec, plan, issue, or user prompt]`
+Scope: `[summary of related modules, features, or files]`
 
-## 依頼と参照元の要約
+## Summary of Request and Source
 
-[仕様書・計画書・依頼内容で明示されていたことを1〜3文で要約する。ここには「書いてあったこと」だけを書く。]
+[Summarize in 1-3 sentences what was explicitly stated in the spec, plan, or request. Include only what was explicitly written.]
 
-## 記録方針
+## Logging Policy
 
-このファイルには、参照元に明記されていなかった実装中の判断、変更、妥協点、仕様解釈、未解決事項、検証上の制約を記録する。
+Record implementation-time decisions, changes, compromises, spec interpretations, open questions, and validation constraints that were not explicitly specified in the source document.
 
-## 判断一覧
+## Decisions
 
-### D-001 [判断タイトル]
+### D-001 [Decision Title]
 
-- 種別: [仕様ギャップ / 解釈 / 変更 / 妥協 / 技術制約 / 検証制約 / その他]
-- タイミング: [実装前 / 実装中 / 検証中 / 実装後]
-- 参照元に書かれていたこと: [該当する仕様・計画・依頼の要約。なければ「明記なし」。]
-- 参照元に書かれていなかったこと: [今回判断が必要になった不足・曖昧さ・未定義点。]
-- 判断: [実際に選んだ方針。]
-- 理由: [コードベース、既存慣習、依存関係、工数、リスク、ユーザー意図などに基づく理由。]
-- 代替案: [検討した別案。なければ「特になし」。]
-- 影響: [ユーザー-visibleな影響、保守性、テスト、将来作業への影響。]
-- 可逆性: [高 / 中 / 低。戻す場合の難しさを短く書く。]
-- 制約: [任意判断 / 制約により必須 / 一時対応。制約があれば短く書く。]
-- ユーザー確認: [不要 / 必要 / 事後報告 / 確認済み]
+- Type: [Spec gap / Interpretation / Change / Compromise / Technical constraint / Validation constraint / Other]
+- Timing: [Before implementation / During implementation / During verification / After implementation]
+- Stated in source: [Summary of the relevant spec, plan, or request. Write "Not specified" if absent.]
+- Missing or unspecified in source: [Gap, ambiguity, or undefined point that required a decision.]
+- Decision: [Approach actually chosen.]
+- Rationale: [Reason grounded in codebase, existing conventions, dependencies, effort, risk, or user intent.]
+- Alternatives considered: [Other options evaluated. Write "None" if none.]
+- Impact: [User-visible impact, maintainability, testing, and future work implications.]
+- Reversibility: [High / Medium / Low. Briefly note how hard it is to revert.]
+- Constraint: [Discretionary / Forced by constraint / Temporary workaround. Briefly note any constraint.]
+- User review: [Not needed / Needed / Post-hoc report / Confirmed]
 
-## 変更・逸脱
+## Changes and Deviations
 
-[参照元から外れた点、計画を変更した点、実装しなかった点を書く。なければ「現時点ではなし」。]
+[List points that diverged from the source, changed the plan, or were left unimplemented. Write "None so far." if none.]
 
-## 妥協点と残課題
+## Compromises and Open Items
 
-[時間、依存関係、既存設計、テスト環境などの理由で受け入れた妥協や、後続対応が望ましい点を書く。]
+[List compromises accepted due to time, dependencies, existing design, or test environment, and items recommended for follow-up.]
 
-## 検証と制約
+## Verification and Constraints
 
-- 実行した検証: [テスト、ビルド、手動確認、レビュー観点。]
-- 実行できなかった検証: [未実行の理由とリスク。]
+- Verification executed: [Tests, builds, manual checks, and review perspectives.]
+- Verification not executed: [Reason skipped and associated risk.]
 
-## 結果
+## Outcome
 
-[実装前・実装中は `実装中。` と書く。完了時は、実装結果と最終的に残った判断・変更・妥協点を短く要約する。]
+[Write `In progress.` before and during implementation. Upon completion, briefly summarize the implementation outcome and the remaining decisions, changes, and compromises.]

@@ -1,96 +1,86 @@
-# 根本原因分析 (Root Cause Analysis - RCA)
+# Root Cause Analysis (RCA)
 
-なぜ問題が起きたのか、真の原因を特定し、再発を防ぐ。
+Structured methods for uncovering systemic root causes and designing durable recurrence-prevention controls.
 
-## 目次
+## Table of Contents
 
-- [5 Whys（なぜなぜ分析）](#5-whys-なぜなぜ分析)
-- [特性要因図 (Fishbone Diagram)](#特性要因図-fishbone-diagram)
-- [アイスバーグモデル](#アイスバーグモデル)
-- [再発防止策](#再発防止策)
-
----
-
-## 5 Whys（なぜなぜ分析）
-
-「なぜ？」を繰り返して深掘りする最もシンプルな手法。
-
-### 手順
-
-1. 問題を定義する。
-2. 「なぜそれが起きたのか？」と問い、直接の原因を挙げる。
-3. その原因に対して、さらに「なぜ？」と問う。
-4. これを5回（または真因が見つかるまで）繰り返す。
-
-### ポイント
-
-- **他責にしない**: 「Aさんがミスしたから」ではなく「ミスを誘発する仕組みだったから」と考える。
-- **事実に基づく**: 推測ではなく、確認された事実でつなぐ。
-- **解決可能か**: 自分たちで解決・対策できる原因に着地させる。
-
-### 例：デプロイに失敗した
-
-1. **なぜ？**: ビルドエラーが発生した。
-2. **なぜ？**: 依存ライブラリのバージョン不整合が起きた。
-3. **なぜ？**: `package-lock.json` がコミットされていなかった。
-4. **なぜ？**: `.gitignore` の設定ミス。
-5. **なぜ？**: **プロジェクト初期セットアップ時にテンプレートをそのまま使い、内容を確認していなかった。**（根本原因）
-
-**対策**: テンプレートの見直しと、CIでのロックファイル存在チェックの追加。
+- [5 Whys](#5-whys)
+- [Fishbone Diagram (4M)](#fishbone-diagram-4m)
+- [Iceberg Model](#iceberg-model)
+- [Recurrence Prevention Hierarchy](#recurrence-prevention-hierarchy)
 
 ---
 
-## 特性要因図 (Fishbone Diagram)
+## 5 Whys
 
-「魚の骨」のような図を使い、要因を構造的に整理する。
+Drill down along a single causal chain by asking "why?" iteratively until reaching an actionable systemic cause.
 
-### 構成要素（4M）
+### Procedure
+1. Define the observed failure clearly (impact and confirmed facts).
+2. Ask "why did this happen?" and record the evidence-backed immediate cause.
+3. Repeat "why?" on the previous cause, up to **5–7 iterations**.
+4. Stop as soon as you hit an actionable systemic/process root cause—or when observable evidence runs out.
 
-システムトラブルでは、以下の観点で要因を洗い出すことが多い。
+### Key Principles & Stop Rule
+- **Blameless**: Replace "person X made a mistake" with "the system/process allowed that mistake without guardrails."
+- **Fact-based**: Connect every link with verified evidence (logs, code, config, timeline), not guesses.
+- **Actionable**: Land on a cause your team can change through design, automation, or controls.
+- **Evidence-Exhaustion Stop Rule**: If the next "why?" cannot be supported by confirmed facts, **stop immediately**. Mark the frontier as unverified and list the exact logs, metrics, or artifacts needed to continue—never fabricate causal links.
 
-- **Machine** (設備・システム): サーバー、ネットワーク、ツール
-- **Material** (材料・データ): 入力データ、設定ファイル
-- **Method** (方法・プロセス): 手順書、ワークフロー、アルゴリズム
-- **Man** (人): スキル、疲労、コミュニケーション
+### Example: Deployment Failure
+1. **Why?** The production build failed.
+2. **Why?** Dependency versions mismatched between environments.
+3. **Why?** `package-lock.json` was not committed to the repository.
+4. **Why?** A `.gitignore` rule excluded lockfiles.
+5. **Why?** The starter template was adopted without review or a CI lockfile check. (Systemic root cause.)
 
-### 手順
-
-1. 頭の部分に「問題（結果）」を書く。
-2. 背骨を引き、大骨（4Mなど）を書く。
-3. 各大骨に対して、考えられる要因（小骨）を書き出す。
-4. 真因と思われるものに印をつける。
-
----
-
-## アイスバーグモデル
-
-問題を3つの層で捉える。
-
-1. **出来事 (Events)**: 何が起きたか？（エラー、障害）
-   - *対応*: リアクティブな対処（再起動、バグ修正）
-2. **パターン (Patterns)**: 傾向は？（毎週起きる、特定のユーザーで起きる）
-   - *対応*: 予測と予防（監視強化、リソース増強）
-3. **構造 (Structures)**: 何がパターンを生んでいるか？（アーキテクチャ、組織文化）
-   - *対応*: 抜本的な改革（設計変更、プロセス改善）
-
-RCAでは「構造」レベルまで掘り下げることを目指す。
+**Countermeasure**: Fix the template and add a CI gate verifying lockfile presence (Prevent tier).
 
 ---
 
-## 再発防止策
+## Fishbone Diagram (4M)
 
-原因を特定したら、再び起きないようにする。
+Structure brainstorming across multiple causal dimensions when an incident involves interacting factors.
 
-### 対策の階層
+### Categories (4M)
+- **Machine** (systems & infra): Servers, networks, runtime config, CI/CD, observability tools.
+- **Material** (data & inputs): Payloads, datasets, schemas, environment variables, lockfiles.
+- **Method** (process & design): Algorithms, workflows, deployment procedures, review checklists.
+- **Man** (people & coordination): Skill gaps, handoffs, ambiguous ownership, alert fatigue (framed without blame).
 
-効果が高い順：
+### Procedure
+1. Place the observed failure at the head of the diagram.
+2. Draw main branches for each 4M category.
+3. Attach evidence-backed candidate factors under each branch (tag unverified ones separately).
+4. Select the top confirmed branch(es) and drill deeper using **5 Whys**.
 
-1. **除去 (Eliminate)**: 原因そのものをなくす。（機能削除、自動化）
-2. **予防 (Prevent)**: 起きないようなガードを入れる。（型システム、Lint、テスト）
-3. **検知 (Detect)**: 起きたらすぐにわかるようにする。（モニタリング、アラート）
-4. **緩和 (Mitigate)**: 起きても影響を小さくする。（リトライ、サーキットブレーカー）
-5. **手順 (Procedural)**: 注意喚起、マニュアル化。（効果は低いがコストも低い）
+---
 
-### 「恒久対策」とは
+## Iceberg Model
 
-「気をつける」「ダブルチェックする」は恒久対策ではない。**人間がミスできない仕組み**を作ることが真の恒久対策。
+Inspect recurring or systemic failures across three layers of depth:
+
+1. **Events** (*What happened?*): Isolated outage, crash, or failed job.
+   - *Typical response*: Reactive recovery (restart, hotfix, rollback).
+2. **Patterns** (*What trends repeat?*): Fails every month-end, affects peak traffic, repeats after refactors.
+   - *Typical response*: Forecasting and detection (monitoring, capacity scaling, rate limits).
+3. **Structures** (*What system design produces those patterns?*): Architecture coupling, missing CI gates, unclear ownership, incentive misalignment.
+   - *Typical response*: Fundamental redesign and durable engineering guardrails.
+
+Effective postmortem RCA aims to reach the **Structures** layer rather than stopping at **Events**.
+
+---
+
+## Recurrence Prevention Hierarchy
+
+Prioritize countermeasures from strongest to weakest effectiveness:
+
+1. **Eliminate**: Remove the failure condition or automate away the error-prone step entirely.
+2. **Prevent**: Insert guardrails that stop the defect before impact (type systems, linters, schema validation, automated tests, CI gates).
+3. **Detect**: Surface failures rapidly when they occur (metrics, alerts, redacted structured logging).
+4. **Mitigate**: Shrink blast radius and speed recovery (timeouts, retries, circuit breakers, feature flags, rollbacks).
+5. **Procedural**: Runbooks, reminders, or manual checklists (lowest reliability; pair with higher tiers whenever feasible).
+
+### What Counts as a Permanent Fix?
+
+"Be more careful" and "double-check next time" are **not** permanent fixes. Durable countermeasures change the system so the same error is **eliminated, prevented, or automatically caught** before causing harm.

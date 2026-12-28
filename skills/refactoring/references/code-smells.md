@@ -1,70 +1,72 @@
-# コードスメル
+# Code Smells
 
-リファクタリングが必要なサインとその対処法。
+Signs that refactoring may be needed, along with common treatments. Code examples use Python to illustrate language-agnostic smells; apply equivalent idioms in the target language.
 
-## 目次
+## Table of Contents
 
-- [メソッド関連](#メソッド関連)
-- [クラス関連](#クラス関連)
-- [変更妨害](#変更妨害)
-- [不要な複雑さ](#不要な複雑さ)
-- [結合](#結合)
+- [Method-Related Smells](#method-related-smells)
+- [Class-Related Smells](#class-related-smells)
+- [Change-Prevention Smells](#change-prevention-smells)
+- [Unnecessary Complexity](#unnecessary-complexity)
+- [Coupling](#coupling)
+- [Smell Detection Checklist](#smell-detection-checklist)
 
 ---
 
-## メソッド関連
+## Method-Related Smells
 
 ### Long Method
 
-**兆候**: 関数が長すぎて理解しにくい
+**Symptom**: A function is too long to understand quickly.
 
-**対処**:
+**Treatment**:
 - Extract Function
 - Replace Temp with Query
 - Decompose Conditional
 
 ```python
-# 20行以上の関数は分割を検討
+# Consider splitting functions that exceed ~20 lines or mix responsibilities
 def process_order(order):
-    # 50行のコード...
+    # 50+ lines of validation, pricing, persistence, and notification...
+    ...
 ```
 
 ---
 
 ### Long Parameter List
 
-**兆候**: 引数が多すぎる（4個以上）
+**Symptom**: A function takes too many parameters (4 or more).
 
-**対処**:
+**Treatment**:
 - Introduce Parameter Object
 - Preserve Whole Object
 - Replace Parameter with Query
 
 ```python
-# ❌ 引数過多
+# Bad: too many parameters
 def create_user(name, email, age, street, city, zip_code, phone):
     ...
 
-# ✅ オブジェクトにまとめる
+# Good: group related parameters into objects
 def create_user(profile: UserProfile, address: Address):
     ...
 ```
 
 ---
 
-## クラス関連
+## Class-Related Smells
 
 ### Large Class
 
-**兆候**: クラスの責任が多すぎる
+**Symptom**: A class owns too many responsibilities.
 
-**対処**:
+**Treatment**:
 - Extract Class
 - Extract Subclass
 - Extract Interface
 
 ```python
-# ❌ 責任過多
+# Bad: too many responsibilities
 class User:
     def save(self): ...
     def validate(self): ...
@@ -77,20 +79,23 @@ class User:
 
 ### Data Clumps
 
-**兆候**: 複数のデータが常に一緒に使われる
+**Symptom**: The same group of values repeatedly appears together across signatures or fields.
 
-**対処**:
+**Treatment**:
 - Extract Class
 - Introduce Parameter Object
 
 ```python
-# ❌ データの塊
+# Bad: repeated group of coordinates
 def set_location(latitude, longitude, altitude): ...
 def get_distance(lat1, lon1, alt1, lat2, lon2, alt2): ...
 
-# ✅ クラスに抽出
+# Good: extract a dedicated class
 class GeoLocation:
-    def __init__(self, lat, lon, alt): ...
+    def __init__(self, lat, lon, alt):
+        self.lat = lat
+        self.lon = lon
+        self.alt = alt
 
 def set_location(location: GeoLocation): ...
 ```
@@ -99,50 +104,82 @@ def set_location(location: GeoLocation): ...
 
 ### Primitive Obsession
 
-**兆候**: 基本型を多用してドメイン概念を表現
+**Symptom**: Primitive types are overused to represent domain concepts with validation, formatting, or comparison rules.
 
-**対処**:
+**Treatment**:
 - Replace Primitive with Object
 - Replace Type Code with Subclasses
 - Replace Type Code with State/Strategy
 
 ```python
-# ❌ 基本型
-phone = "03-1234-5678"
+# Bad: raw primitives
+phone = "555-0100"
 money = 1000
 
-# ✅ オブジェクト
-phone = PhoneNumber("03-1234-5678")
-money = Money(1000, Currency.JPY)
+# Good: domain objects
+phone = PhoneNumber("555-0100")
+money = Money(1000, Currency.USD)
 ```
 
 ---
 
-## 変更妨害
+### Switch Statements
+
+**Symptom**: The same `switch` / `if-elif-else` chain branching on a type or category code is duplicated in multiple places, requiring edits across several sites whenever a new case is added.
+
+**Treatment**:
+- Decompose Conditional
+- Replace Conditional with Lookup Table (for simple value/function mappings)
+- Replace Conditional with Polymorphism (for distinct multi-branch behavior across multiple call sites)
+
+```python
+# Bad: repeated type/category branching across multiple functions
+def shipping_rate(tier):
+    if tier == "standard":
+        return 5
+    elif tier == "express":
+        return 15
+    elif tier == "overnight":
+        return 30
+    return 5
+
+def estimated_days(tier):
+    if tier == "standard":
+        return 5
+    elif tier == "express":
+        return 2
+    elif tier == "overnight":
+        return 1
+    return 5
+```
+
+---
+
+## Change-Prevention Smells
 
 ### Divergent Change
 
-**兆候**: 1つのクラスが複数の理由で変更される
+**Symptom**: One class is modified repeatedly for several unrelated reasons.
 
-**対処**:
+**Treatment**:
 - Extract Class
 - Split Phase
 
 ```python
-# ❌ 複数の変更理由
+# Bad: multiple reasons to change
 class Report:
-    def calculate_data(self): ...  # データ処理の変更
-    def format_html(self): ...     # HTML形式の変更
-    def format_pdf(self): ...      # PDF形式の変更
+    def calculate_data(self): ...  # changes when data processing changes
+    def format_html(self): ...     # changes when HTML layout changes
+    def format_pdf(self): ...      # changes when PDF layout changes
 ```
 
 ---
 
 ### Shotgun Surgery
 
-**兆候**: 1つの変更で多くのクラスを修正
+**Symptom**: A single logical change requires small edits across many classes.
 
-**対処**:
+**Treatment**:
 - Move Function
 - Move Field
 - Combine Functions into Class
@@ -151,19 +188,19 @@ class Report:
 
 ### Feature Envy
 
-**兆候**: メソッドが他クラスのデータに過度に依存
+**Symptom**: A method relies more heavily on another class's data than on its own.
 
-**対処**:
+**Treatment**:
 - Move Function
 - Extract Function
 
 ```python
-# ❌ 他クラスのデータに依存
+# Bad: depends primarily on Customer data
 class Order:
     def get_full_address(self):
         return f"{self.customer.street}, {self.customer.city}"
 
-# ✅ 適切なクラスへ移動
+# Good: move the behavior to Customer
 class Customer:
     def get_full_address(self):
         return f"{self.street}, {self.city}"
@@ -171,54 +208,54 @@ class Customer:
 
 ---
 
-## 不要な複雑さ
+## Unnecessary Complexity
 
 ### Dead Code
 
-**兆候**: 使われていないコード
+**Symptom**: Functions, branches, variables, or classes appear to be unused.
 
-**対処**:
-- 削除
+**Treatment**:
+- Verify dynamic, external, or public API references first (for example reflection, serialization, plugin registries, CLI/route bindings, or exported library symbols), then remove safely.
 
 ---
 
 ### Speculative Generality
 
-**兆候**: 「将来使うかもしれない」コード
+**Symptom**: Abstractions, hooks, or parameters added only for hypothetical future needs.
 
-**対処**:
+**Treatment**:
 - Collapse Hierarchy
 - Inline Function
-- Remove Dead Code
+- Remove Dead Code (after verifying dynamic/external/public references first)
 
 ---
 
 ### Duplicate Code
 
-**兆候**: 同じまたは類似のコードが複数箇所
+**Symptom**: The same or nearly identical logic appears in multiple places.
 
-**対処**:
+**Treatment**:
 - Extract Function
 - Pull Up Method
 - Form Template Method
 
 ---
 
-## 結合
+## Coupling
 
 ### Message Chains
 
-**兆候**: 長いメソッドチェーン
+**Symptom**: Callers navigate through long chains of objects (`a.b.c.d`).
 
-**対処**:
+**Treatment**:
 - Hide Delegate
 - Extract Function
 
 ```python
-# ❌ 長いチェーン
+# Bad: long navigation chain
 city = order.customer.address.city
 
-# ✅ 委譲を隠す
+# Good: hide the delegation
 city = order.get_shipping_city()
 ```
 
@@ -226,24 +263,24 @@ city = order.get_shipping_city()
 
 ### Inappropriate Intimacy
 
-**兆候**: クラス間の過度な依存
+**Symptom**: Classes know too much about each other's internal state or implementation details.
 
-**対処**:
+**Treatment**:
 - Move Function
 - Move Field
 - Extract Class
 
 ---
 
-## スメル検出チェックリスト
+## Smell Detection Checklist
 
-| 確認項目 | 該当スメル |
-|---------|-----------|
-| 関数が20行以上? | Long Method |
-| 引数が4個以上? | Long Parameter List |
-| クラスが300行以上? | Large Class |
-| 同じデータが複数箇所で一緒に使用? | Data Clumps |
-| switch/if-elseが複数箇所で重複? | Switch Statements |
-| 文字列や数値でドメイン概念を表現? | Primitive Obsession |
-| 他クラスのデータを多用? | Feature Envy |
-| 使われていないコード? | Dead Code |
+| Check | Likely Smell |
+| --- | --- |
+| Function exceeds ~20 lines or mixes responsibilities? | Long Method |
+| Function has 4 or more parameters? | Long Parameter List |
+| Class exceeds ~300 lines or serves multiple actors? | Large Class |
+| Same group of values passed together in multiple places? | Data Clumps |
+| Same `switch` / `if-elif-else` branching duplicated in multiple places? | Switch Statements |
+| Domain concepts represented as raw strings or numbers? | Primitive Obsession |
+| Method uses another class's data more than its own? | Feature Envy |
+| Code appears unused (verify dynamic/external/public references first)? | Dead Code |

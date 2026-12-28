@@ -1,26 +1,28 @@
-# メソッドの構成
+# Composing Methods
 
-関数/メソッドを整理するリファクタリング手法。
+Refactoring techniques for structuring and clarifying functions and methods. Code examples use Python to illustrate language-agnostic refactoring mechanics; adapt idioms and type checks to the target language.
 
-## 目次
+## Table of Contents
 
 - [Extract Function](#extract-function)
 - [Inline Function](#inline-function)
 - [Extract Variable](#extract-variable)
 - [Inline Variable](#inline-variable)
 - [Replace Temp with Query](#replace-temp-with-query)
+- [Split Variable](#split-variable)
+- [Remove Assignments to Parameters](#remove-assignments-to-parameters)
 
 ---
 
 ## Extract Function
 
-コードの一部を新しい関数に抽出。
+Move a cohesive block of code into a new function with an intention-revealing name.
 
-### 動機
+### Motivation
 
-- コードの意図を名前で表現
-- 重複を削減
-- 関数を小さく保つ
+- Express code intent through the function name
+- Reduce duplication
+- Keep functions small and focused
 
 ### Before
 
@@ -28,7 +30,7 @@
 def print_owing(invoice):
     print_banner()
     outstanding = calculate_outstanding(invoice)
-    
+
     # print details
     print(f"name: {invoice.customer}")
     print(f"amount: {outstanding}")
@@ -47,25 +49,25 @@ def print_details(invoice, outstanding):
     print(f"amount: {outstanding}")
 ```
 
-### 手順
+### Steps
 
-1. 新しい関数を作成し、意図を表す名前を付ける
-2. 抽出するコードを新しい関数にコピー
-3. 必要な変数を引数として渡す
-4. 元の場所を関数呼び出しに置換
-5. テスト
+1. Create a new function named after what the block accomplishes
+2. Copy the extracted code into the new function
+3. Pass any required local variables as parameters
+4. Replace the original block with a call to the new function
+5. Run tests and configured checks
 
 ---
 
 ## Inline Function
 
-関数の中身を呼び出し元に展開。
+Replace calls to a trivial function with its body and remove the function (after verifying external/public references).
 
-### 動機
+### Motivation
 
-- 関数の本体が名前と同じくらい明確
-- 不要な間接化を排除
-- 再構成前のステップとして
+- The body is already as clear as the function name
+- Remove unnecessary indirection
+- Simplify code before a larger restructuring step
 
 ### Before
 
@@ -88,66 +90,70 @@ def get_rating(driver):
 
 ## Extract Variable
 
-複雑な式に名前を付ける。
+Assign parts of a complex expression to well-named local variables.
 
-### 動機
+### Motivation
 
-- 式の意味を明確に
-- デバッグを容易に
+- Make each term of an expression self-explanatory
+- Simplify debugging by making intermediate values inspectable
 
 ### Before
 
 ```python
-return (
-    order.quantity * order.item_price -
-    max(0, order.quantity - 500) * order.item_price * 0.05 +
-    min(order.quantity * order.item_price * 0.1, 100)
-)
+def price(order):
+    return (
+        order.quantity * order.item_price
+        - max(0, order.quantity - 500) * order.item_price * 0.05
+        + min(order.quantity * order.item_price * 0.1, 100)
+    )
 ```
 
 ### After
 
 ```python
-base_price = order.quantity * order.item_price
-quantity_discount = max(0, order.quantity - 500) * order.item_price * 0.05
-shipping = min(base_price * 0.1, 100)
-return base_price - quantity_discount + shipping
+def price(order):
+    base_price = order.quantity * order.item_price
+    quantity_discount = max(0, order.quantity - 500) * order.item_price * 0.05
+    shipping = min(base_price * 0.1, 100)
+    return base_price - quantity_discount + shipping
 ```
 
 ---
 
 ## Inline Variable
 
-一時変数を式で置換。
+Replace a temporary variable with the expression it holds when the name adds no clarity.
 
-### 動機
+### Motivation
 
-- 変数が式と同じくらい明確
-- リファクタリングの障害になっている
+- The variable name adds no more meaning than the expression itself
+- The variable gets in the way of further refactoring
 
 ### Before
 
 ```python
-base_price = order.base_price
-return base_price > 1000
+def is_large_order(order):
+    base_price = order.base_price
+    return base_price > 1000
 ```
 
 ### After
 
 ```python
-return order.base_price > 1000
+def is_large_order(order):
+    return order.base_price > 1000
 ```
 
 ---
 
 ## Replace Temp with Query
 
-一時変数を関数呼び出しに置換。
+Replace a temporary variable storing a calculation with a reusable function call.
 
-### 動機
+### Motivation
 
-- 計算ロジックを再利用可能に
-- 長い関数を分割する準備
+- Make calculation logic reusable across functions or methods
+- Prepare a long function to be split without passing extra temporary variables
 
 ### Before
 
@@ -177,31 +183,43 @@ def base_price(order):
 
 ## Split Variable
 
-複数の役割を持つ変数を分割。
+Give each distinct responsibility its own variable instead of reusing one variable for multiple meanings.
+
+### Motivation
+
+- Prevent readers from confusing different values stored under the same name
+- Reduce bugs caused by updating or reusing a variable intended for an earlier calculation
 
 ### Before
 
 ```python
-temp = 2 * (height + width)
-print(temp)
-temp = height * width
-print(temp)
+def print_rectangle_metrics(height, width):
+    temp = 2 * (height + width)
+    print(temp)
+    temp = height * width
+    print(temp)
 ```
 
 ### After
 
 ```python
-perimeter = 2 * (height + width)
-print(perimeter)
-area = height * width
-print(area)
+def print_rectangle_metrics(height, width):
+    perimeter = 2 * (height + width)
+    print(perimeter)
+    area = height * width
+    print(area)
 ```
 
 ---
 
 ## Remove Assignments to Parameters
 
-引数への代入を避ける。
+Copy a parameter into a local variable before modifying it inside the function body.
+
+### Motivation
+
+- Keep the original argument value unambiguous throughout the function
+- Avoid confusion between mutating an argument binding and changing the caller's object
 
 ### Before
 

@@ -1,9 +1,8 @@
 ---
 name: refactoring
-description: Use for code improvement and legacy code work to guide incremental refactoring and code smell removal without changing behavior. Do not use for feature additions or behavior-changing bug fixes.
+description: Use when refactoring existing or legacy code to remove code smells without changing behavior. Do not use for new features, bug fixes, or reviews.
 metadata:
-  author: "agent-skills-installer"
-  version: "1.0.0"
+  author: "skills-maintainers"
   tags:
     - refactoring
     - code-smells
@@ -15,11 +14,11 @@ metadata:
 
 ## Purpose
 
-Provide techniques for improving internal code structure without changing externally visible behavior, based on Martin Fowler's Refactoring.
+Improve internal structure and remove code smells in existing or legacy code without changing externally visible behavior, based on Martin Fowler's Refactoring.
 
 ## Prerequisites
 
-- Read access to the target code and its callers.
+- Read access to the target code, its callers, and the repository's `AGENTS.md` (if present).
 - An automated test suite or reproducible input/output checks to verify behavior preservation, plus any project-configured static or build checks (`typecheck`, `lint`, `build`).
 
 ## Refactoring Principles
@@ -38,14 +37,21 @@ Provide techniques for improving internal code structure without changing extern
 - Address issues found during code review
 - When understanding the code takes too long
 
+### When NOT to Use (Out of Scope)
+
+- Writing new modules or implementing feature changes from scratch (use `clean-code` instead)
+- Behavior-changing bug fixes (keep structural refactoring and bug fixes in separate steps)
+- Read-only pre-change self-reviews without modifying files (use `clean-code` Self-Review Mode instead)
+- Benchmark-driven runtime, SQL, or N+1 performance tuning (use `performance-optimizer` instead)
+
 ---
 
 ## Code Smells
 
-Signals that refactoring may be needed. See [code-smells.md](references/code-smells.md) for details.
+Signals that refactoring may be needed. See [references/code-smells.md](references/code-smells.md) when identifying smells before choosing a technique.
 
 | Smell | Symptom | Common Treatment |
-|--------|------|----------|
+| --- | --- | --- |
 | **Long Method** | Function is too long | Extract Function |
 | **Large Class** | Class has too many responsibilities | Extract Class |
 | **Duplicate Code** | Code is duplicated | Extract Function |
@@ -63,20 +69,24 @@ Select the smallest technique that addresses the code smell; see the reference g
 
 | Technique | When to Use | Reference |
 | :--- | :--- | :--- |
-| **Extract Function** | Split a long or multi-responsibility function | [composing-methods.md](references/composing-methods.md) |
-| **Move Function** | Relocate a function to the class or module whose data it uses most | [moving-features.md](references/moving-features.md) |
-| **Replace Conditional with Lookup Table** | Each branch selects a simple value or function and polymorphism would add unnecessary structure | [simplifying-conditionals.md](references/simplifying-conditionals.md) |
-| **Replace Conditional with Polymorphism** | Multi-branch type switching with distinct behavior across multiple call sites | [simplifying-conditionals.md](references/simplifying-conditionals.md) |
-| **Replace Primitive with Object** | Primitive values carry domain validation or formatting rules | [organizing-data.md](references/organizing-data.md) |
+| **Extract Function** | Split a long or multi-responsibility function | [references/composing-methods.md](references/composing-methods.md) |
+| **Move Function** | Relocate a function to the class or module whose data it uses most | [references/moving-features.md](references/moving-features.md) |
+| **Replace Conditional with Lookup Table** | Each branch selects a simple value or function and polymorphism would add unnecessary structure | [references/simplifying-conditionals.md](references/simplifying-conditionals.md) |
+| **Replace Conditional with Polymorphism** | Multi-branch type switching with distinct behavior across multiple call sites | [references/simplifying-conditionals.md](references/simplifying-conditionals.md) |
+| **Replace Primitive with Object** | Primitive values carry domain validation or formatting rules | [references/organizing-data.md](references/organizing-data.md) |
 
 ---
 
 ## Guardrails
 
 - **Preserve Public Contracts**: Do not change exported function signatures, public types/classes, error types, endpoints, CLI arguments, log formats, or serialized schemas unless explicitly requested.
-- **Keep Diffs Focused**: Do not mix formatting-only changes, unrelated cleanups, feature work, or bug fixes into a refactoring step.
+- **Keep Diffs Focused & Bounded**: Edit only target files within the requested scope (plus narrow characterization tests in a separate step when needed). Do not mix formatting-only changes, unrelated cleanups, feature work, or bug fixes into a refactoring step.
 - **Avoid Premature Abstraction**: Do not introduce new classes, layers, or helpers for one-off logic unless it clearly improves readability or eliminates real duplication. Prefer lookup tables or guard clauses over polymorphism when branch differences are simple.
-- **Stop & Escalate**: Stop and ask the user if tests are missing for high-risk logic whose behavior cannot be safely inferred, the same step fails twice, or the change requires modifying public interfaces.
+- **Redact Secrets & PII**: Never echo, log, or embed exposed secrets, credentials, tokens, or personal data (PII) in code, tests, diffs, or reports; replace exposed values with `<REDACTED>`.
+- **No Auto-Installation**: Never automatically install missing test runners, linters, type checkers, or packages; report what is missing and ask the user how to proceed.
+- **Output Language**: Match the user's input language in reports and explanations while keeping code identifiers and repository conventions unchanged.
+- **Language-Agnostic Examples**: Reference snippets use Python solely to illustrate language-agnostic refactoring mechanics; adapt idioms and type checks to the target language.
+- **Stop & Escalate**: Stop and ask the user if tests are missing for high-risk logic whose behavior cannot be safely inferred, the same step fails twice (max 2 failed attempts), or the change requires modifying public interfaces.
 
 ---
 
@@ -84,7 +94,7 @@ Select the smallest technique that addresses the code smell; see the reference g
 
 ### 1. Run Baseline Verification
 
-Inspect the target code's callers and public boundaries (exports and external references) before making edits.
+Inspect the target code's callers, public boundaries (exports and external references), and repository `AGENTS.md` (if present) before making edits.
 
 ```bash
 # Confirm that tests and any project-configured static/build checks pass before editing
@@ -94,7 +104,7 @@ Inspect the target code's callers and public boundaries (exports and external re
 <project-typecheck-lint-build-commands>
 ```
 
-If tests are missing, capture current behavior with narrow characterization tests or input/output examples before changing code. If you add characterization tests, verify they pass before starting refactoring (keep test additions and structural edits in separate steps).
+If tests are missing, capture current behavior with narrow characterization tests or reproducible input/output examples before changing code. If you add characterization tests, verify they pass before starting refactoring (keep test additions and structural edits in separate steps). If behavior cannot be safely inferred for high-risk logic, stop and ask the user.
 
 ### 2. Apply a Small Change
 
@@ -108,7 +118,7 @@ Apply only one structural refactoring step at a time within the requested scope.
 <project-typecheck-lint-build-commands>
 ```
 
-Compare representative boundary cases before and after the change, especially empty collections, default branches, rounding, ordering, whitespace, and serialized output. If any test, typecheck, lint, or build check fails, revert the last step immediately and isolate the cause before continuing.
+Compare representative boundary cases before and after the change, especially empty collections, default branches, rounding, ordering, whitespace, and serialized output. If any test, typecheck, lint, or build check fails, revert the last step immediately and isolate the cause before continuing (max 2 failed attempts on the same step before escalating).
 
 ### 4. Commit Only When Requested
 
@@ -116,7 +126,7 @@ Do not commit automatically. If the user asked for a commit, make one focused co
 
 ### 5. Repeat Until Done — or Stop & Escalate
 
-- **Done**: Stop when the requested target (or in-scope code smell) is resolved and all configured checks (tests, typecheck, lint, build) pass. Leave unrelated code untouched.
+- **Done**: Stop when the requested target (or in-scope code smell) is resolved and all configured checks (tests, typecheck, lint, build) pass. Leave unrelated code untouched and summarize using the Refactoring Report template in `Examples`.
 - **Stop / Escalate**: Stop and ask the user if any condition in `Guardrails > Stop & Escalate` is met.
 
 ---
@@ -137,25 +147,63 @@ pytest tests/test_invoice.py
 # If configured in the project: mypy src/ && ruff check src/
 ```
 
+### Before / After (Extract Function)
+
+Before:
+
+```python
+def print_invoice(invoice):
+    print_banner()
+    outstanding = calculate_outstanding(invoice)
+    print(f"name: {invoice.customer}")
+    print(f"amount: {outstanding}")
+```
+
+After:
+
+```python
+def print_invoice(invoice):
+    print_banner()
+    outstanding = calculate_outstanding(invoice)
+    print_details(invoice, outstanding)
+
+def print_details(invoice, outstanding):
+    print(f"name: {invoice.customer}")
+    print(f"amount: {outstanding}")
+```
+
+### Refactoring Report Template
+
+```markdown
+- Target / Smell: `path/to/file.ext:symbol` (<code smell addressed>)
+- Technique Applied: <single technique per step>
+- Verification: `<commands run>` (<pass/fail>, boundary cases checked: <cases>)
+- Behavior Preserved: Yes / No (<caveats, or `<REDACTED>` if sensitive data appeared>)
+- Next Step / Escalation: <remaining in-scope smell, escalation reason, or None>
+```
+
 ---
 
 ## References
 
-- **Code Smells**: [code-smells.md](references/code-smells.md)
-- **Composing Methods**: [composing-methods.md](references/composing-methods.md)
-- **Moving Features**: [moving-features.md](references/moving-features.md)
-- **Organizing Data**: [organizing-data.md](references/organizing-data.md)
-- **Simplifying Conditionals**: [simplifying-conditionals.md](references/simplifying-conditionals.md)
+All reference snippets use Python to illustrate language-agnostic refactoring mechanics. Read only the guide needed for the current step:
+
+- **Code Smells** (when diagnosing what to refactor): [references/code-smells.md](references/code-smells.md)
+- **Composing Methods** (when splitting/inlining functions or clarifying variables): [references/composing-methods.md](references/composing-methods.md)
+- **Moving Features** (when relocating logic or data across classes/modules): [references/moving-features.md](references/moving-features.md)
+- **Organizing Data** (when replacing primitives, type codes, values, or mutable collections): [references/organizing-data.md](references/organizing-data.md)
+- **Simplifying Conditionals** (when flattening, consolidating, tabling, or polymorphicizing branches): [references/simplifying-conditionals.md](references/simplifying-conditionals.md)
 
 ## Limitations
 
 - Guide-only skill: does not replace language-specific static analyzers or compiler checks.
-- Safe refactoring depends on test coverage; without tests, only small, easily verifiable structural steps should be attempted.
+- Safe refactoring depends on test coverage; without tests, add narrow characterization tests (or reproducible input/output checks) first, and stop and ask the user for high-risk logic whose behavior cannot be safely inferred.
+- Not intended for new feature implementation, behavior-changing bug fixes, read-only self-reviews (use `clean-code`), or benchmark-driven performance optimization (use `performance-optimizer`).
 
 ## Troubleshooting
 
 | Error / Symptom | Cause | Solution |
 | :--- | :--- | :--- |
 | Tests fail after a step | Behavior changed unintentionally or hidden dependency broke | Revert the step, inspect boundary inputs/side effects, and re-apply in smaller increments |
-| No existing tests | Legacy module lacks test harness | Add narrow characterization tests capturing current inputs/outputs before editing |
+| No existing tests | Legacy module lacks test harness | Add narrow characterization tests capturing current inputs/outputs before editing; escalate if behavior is unclear for high-risk logic |
 | Same step fails twice or public API is affected | Hidden coupling, unclear legacy behavior, or breaking-change boundary reached | Revert the step, stop refactoring, and report the constraint and options to the user |
