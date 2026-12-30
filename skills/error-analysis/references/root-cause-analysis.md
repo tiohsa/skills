@@ -22,7 +22,7 @@ Drill down along a single causal chain by asking "why?" iteratively until reachi
 4. Stop as soon as you hit an actionable systemic/process root cause—or when observable evidence runs out.
 
 ### Key Principles & Stop Rule
-- **Blameless**: Replace "person X made a mistake" with "the system/process allowed that mistake without guardrails."
+- **Blameless**: Replace "person X made a mistake" with "the system/process allowed that mistake without preventive controls."
 - **Fact-based**: Connect every link with verified evidence (logs, code, config, timeline), not guesses.
 - **Actionable**: Land on a cause your team can change through design, automation, or controls.
 - **Evidence-Exhaustion Stop Rule**: If the next "why?" cannot be supported by confirmed facts, **stop immediately**. Mark the frontier as unverified and list the exact logs, metrics, or artifacts needed to continue—never fabricate causal links.

@@ -1,6 +1,6 @@
 # skills
 
-ソフトウェア開発・アーキテクチャ設計・仕様策定・デバッグ・テスト・コードレビュー・ドキュメント作成向けの再利用可能な AI エージェントスキル集です（`plugin.json` 管理、**v3.3.0** / 全 11 スキル）。
+ソフトウェア開発・アーキテクチャ設計・仕様策定・デバッグ・テスト・コードレビュー・ドキュメント作成向けの再利用可能な AI エージェントスキル集です（`plugin.json` 管理、**v3.4.0** / 全 12 スキル）。
 
 Open Agent Skills 仕様に準拠しており、OpenAI Codex、Anthropic Claude、Google Antigravity / Gemini CLI、GitHub Copilot などの環境で共通して利用できます。
 
@@ -35,6 +35,7 @@ Open Agent Skills 仕様に準拠しており、OpenAI Codex、Anthropic Claude�
 | スキル | 概要 | 定義 |
 | :--- | :--- | :--- |
 | [implementation-decision-log](skills/implementation-decision-log/README.md) | 仕様・計画に沿った実装中の判断・妥協・仕様逸脱を Markdown で記録 | [SKILL.md](skills/implementation-decision-log/SKILL.md) |
+| [prototype-coding](skills/prototype-coding/README.md) | 目的別 4 モード（UI モック・技術スパイク・業務フロー検証・最小垂直スライス）でプロトタイプを最短実装 | [SKILL.md](skills/prototype-coding/SKILL.md) |
 | [clean-code](skills/clean-code/README.md) | クリーンコード原則での新規実装・機能変更と、変更前の Read-Only セルフレビューを実施 | [SKILL.md](skills/clean-code/SKILL.md) |
 | [refactoring](skills/refactoring/README.md) | 既存・レガシーコードの外部挙動を変えずにコードスメル除去・段階的リファクタリングを実施 | [SKILL.md](skills/refactoring/SKILL.md) |
 | [wslc-local-e2e](skills/wslc-local-e2e/README.md) | Windows PowerShell から `wslc.exe` でローカル開発コンテナおよび E2E テスト環境を構築・実行・デバッグ | [SKILL.md](skills/wslc-local-e2e/SKILL.md) |
@@ -60,7 +61,7 @@ Open Agent Skills 仕様に準拠しており、OpenAI Codex、Anthropic Claude�
 - **リポジトリ単位（チーム共有）**: `.agents/skills/<skill-name>/`
 - **ユーザー単位（個人共通）**: `~/.agents/skills/<skill-name>/`
 
-また、`plugin.json` を通じてプラグイン全体（`skills` v3.3.0）としても管理されています。各スキルの具体的なプロンプト例や入出力仕様は、上記一覧の個別 `README.md` を参照してください。
+また、`plugin.json` を通じてプラグイン全体（`skills` v3.4.0）としても管理されています。各スキルの具体的なプロンプト例や入出力仕様は、上記一覧の個別 `README.md` を参照してください。
 
 ## スキルの追加・編集と検証
 
