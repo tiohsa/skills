@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: Use when writing clean code or running a read-only pre-change self-review. Do not use for behavior-preserving refactoring or merge-gate reviews.
+description: Use when implementing new code or feature changes, or running a read-only pre-change self-review. Do not use for refactoring or merge-gate reviews.
 metadata:
   author: "skills-maintainers"
   tags:
@@ -64,6 +64,7 @@ Determine the working mode from the request, and check the target repository's `
 - **Implementation Mode**: Write new modules/functions or implement requested changes following the project's naming, idioms, and layer conventions while separating responsibilities. Edit files strictly within the requested scope.
 - **Self-Review Mode**: Read the target code or diff and propose concrete fixes based on the detection signs in [references/clean-code-techniques.md](references/clean-code-techniques.md) (read-only; do not modify files).
 - **Order for Mixed Requests**: When asked to refactor existing code and add features at the same time, keep them separate—run the `refactoring` skill first while existing tests pass, then apply `clean-code` for the new implementation in a separate step or commit.
+- **Fallback for Missing or Ambiguous Input**: If target files or a `git diff` are not provided (and no local diff exists), ask the user to specify the target scope instead of guessing or scanning unrelated files. If it is unclear whether edits are requested, default to read-only Self-Review Mode or ask for confirmation before modifying files.
 
 ### Step 2: Apply Clean Code by Area
 
@@ -82,7 +83,7 @@ Before finalizing changes or proposals, audit the following:
 ### Step 4: Verify and Report
 
 - **With Code Changes**: Run the repository's defined build, lint, type-check, and scoped test commands and confirm they pass (if running the full test suite is impractical or environment-dependent, state the executed scope; if no test harness exists, state the required verification steps). Stop after at most 2 failed repair attempts on the same lint/test failure and escalate. Concisely report the intent of the changes (Why), the main principles applied, verification results, and any remaining risks or future refactoring candidates.
-- **Self-Review Mode (No Changes)**: Build/test execution is not required; report findings using the template below (replace any exposed secrets or PII with `<REDACTED>`).
+- **Self-Review Mode (No Changes)**: Build/test execution is not required; report findings using the template below (replace any exposed secrets or PII with `<REDACTED>`). If no issues are found within scope, state `No clean-code issues found within scope.` instead of an empty table.
 
 ```markdown
 | Location | Detection Sign | Priority | Concrete Fix |
@@ -120,10 +121,17 @@ function processOrder(order: Order | null): Result {
 }
 ```
 
+### Self-Review Mode Output (Read-Only)
+
+| Location | Detection Sign | Priority | Concrete Fix |
+| --- | --- | --- | --- |
+| `src/orders/process.ts:14` | `if` nested 3 levels deep | Medium | Flatten with guard clauses for `!order`, empty items, and unpaid state |
+| `src/orders/process.ts:42` | Hardcoded status literal `status === 2` | Low | Replace with `OrderStatus.Shipped` constant/enum |
+
 ## Gotchas
 
 - **Never Mix Spec Changes and Structural Cleanup**: Do not add features and refactor in the same change step; separate them into distinct steps or commits so all tests pass at every stage.
-- **Never Break Protected Files or Public Contracts**: Do not edit generated files, migrations, lockfiles, or vendored code. Do not rename, change signatures of, or delete public APIs, serialization contracts, or dynamically referenced symbols without checking references across the entire repository or receiving an explicit request.
+- **Never Break Protected Files or Public Contracts**: Do not edit generated files, migrations, lockfiles, or vendored code. Require an explicit request or user confirmation—and verify all repository references first—before renaming, changing signatures of, or deleting public APIs, serialization contracts, or dynamically referenced symbols.
 - **Never Silently Disable Safeguards**: Do not bypass compiler warnings, lint rules, or failing tests by commenting them out or adding suppression directives. If a third-party constraint or false positive cannot be resolved within scope, do not suppress it silently—explicitly state the reason and report/escalate to the user.
 
 ## Limitations

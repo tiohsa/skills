@@ -25,7 +25,7 @@ A practical collection of clean-code design and self-review techniques for AI co
 - **Remove Unnecessary Context**: Do not repeat words in member names that are already obvious from the class or package name (e.g., `addressCity` in `Address` → `city`).
 - **Consistent Parts of Speech & Prefixes**: Use nouns for classes and variables, verbs for functions, and `is` / `has` / `can` / `should` for booleans.
 - **One Word per Concept (Ubiquitous Language)**: Do not mix `fetch`, `retrieve`, and `get` for the same operation; keep vocabulary consistent across the project. Avoid puns or inside jokes.
-- **Proactive Symbol Renaming**: When a requirement change causes a name to drift from reality, immediately update it across the codebase using rename-symbol tooling.
+- **Proactive Symbol Renaming**: When a requirement change causes a private or in-scope name to drift from reality, update it within the current change scope using rename-symbol tooling (for public APIs or broad cross-codebase renames, require explicit user confirmation or defer to a separate `refactoring` step).
 
 ---
 
