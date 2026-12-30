@@ -73,7 +73,7 @@ Determine which mode matches the user's request:
 
 ##### Step A3: Generate Skill Files
 Follow [references/skill-template-examples.md](references/skill-template-examples.md) and enforce all rules below:
-- **YAML Frontmatter**: Place `name` and `description` first, followed by `metadata` (`author` and `tags`). Use block YAML only (no flow-style inline arrays or maps); quote scalar metadata values as strings and format `metadata.tags` as a block list (or a quoted comma-separated string when targeting strict string-to-string Agent Skills API uploads).
+- **YAML Frontmatter**: Place `name` and `description` first, followed by `metadata` as planned in Step A2, using block YAML only (no flow-style inline arrays or maps).
 - **Recommended Sections**: Structure `SKILL.md` with `## Purpose`, `## Prerequisites`, `## Instructions` (containing guardrails, workflow, and output format), `## Examples` (with fenced code blocks), `## Limitations`, and `## Troubleshooting` (Error/Cause/Solution table).
 - **Imperative Workflows & Fallbacks**: Write explicit step-by-step instructions, decision trees for branching logic, clear fallback handling for missing inputs or unavailable tools, and a concrete output template.
 - **Portability & Paths**: Use forward slashes (`/`) for all paths; never use Windows-style path separators. Avoid time-sensitive assumptions and maintain consistent terminology.
@@ -127,6 +127,12 @@ Do not silently rewrite the full skill unless the user explicitly requested an i
 | Workflow & Correctness | Good / Fair / Needs Work | <Key finding> |
 | Security & Guardrails | Good / Fair / Needs Work | <Key finding> |
 | Utility / Portability | Good / Fair / Needs Work | <Key finding> |
+
+- **Mode B Prioritized Findings Format**:
+
+```markdown
+- **<High / Medium / Low>** (`<location>`): <concrete risk> -> <specific fix>
+```
 
 ## Examples
 

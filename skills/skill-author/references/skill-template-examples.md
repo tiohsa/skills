@@ -5,6 +5,7 @@
 2. [Golden Example: Complete Minimal Production Skill](#2-golden-example-complete-minimal-production-skill)
 3. [`description` Good vs. Bad Comparison](#3-description-good-vs-bad-comparison)
 4. [Script Reference & Fallback Good vs. Bad Comparison](#4-script-reference--fallback-good-vs-bad-comparison)
+5. [Mode A Evaluation Output Example (Compliance Summary & Evaluation Scenarios)](#5-mode-a-evaluation-output-example-compliance-summary--evaluation-scenarios)
 
 ---
 
@@ -39,7 +40,7 @@ metadata:
 - <Safety boundary: no silent installs, no agent config directory access, redact secrets with `<REDACTED>`, confirm before destructive actions.>
 
 ### Auxiliary References (Include Only If Present)
-- Read `references/<topic>.md` only when <specific condition>.
+- Read [references/<topic>.md](references/<topic>.md) only when <specific condition>.
 
 ### Workflow
 #### Step 1: <Input Check & Fallback>
@@ -111,6 +112,7 @@ Generate clear, user-facing release notes from code changes without exposing int
 - **No Agent Config Directory Access**: Never read or reference agent-internal configuration directories; pass settings via explicit parameters or environment variables.
 - **No Fabrication**: Include only changes supported by the provided diff, commits, or PR description.
 - **Sensitive Data Redaction**: Replace any exposed tokens, internal URLs, or credentials with `<REDACTED>`.
+- **Bounded Retries**: Ask at most 3 clarifying questions when change context is missing; do not loop or guess.
 
 ### Workflow
 #### Step 1: Collect Change Context
@@ -186,3 +188,23 @@ Use the following Markdown sections (omit empty sections):
 - **Good**:
   > `Run python scripts/check.py --help first to inspect CLI options without reading the full source. If required packages or Python are unavailable, do not install them automatically; report the missing dependency command to the user and fall back to manual static inspection.`
   - **Why it works**: Uses black-box execution to save tokens, respects environment boundaries, and defines a clean fallback path.
+
+---
+
+## 5. Mode A Evaluation Output Example (Compliance Summary & Evaluation Scenarios)
+
+The snippet below shows the expected Step A4 closing output for the `pr-release-notes` Golden Example above:
+
+```markdown
+### Compliance Summary
+- `Frontmatter`: `name: pr-release-notes` (16 chars, lowercase-hyphen), `description` 125 chars with `Use when ...` at char 0 and `Do not use for ...`, block YAML `metadata` (`author` quoted string, `tags` block list of 3 items)
+- `Structure`: `SKILL.md` well under 500 lines; includes `Purpose`, `Prerequisites`, `Instructions`, `Examples`, `Limitations`, and `Troubleshooting`; no `references/` files > 100 lines
+- `References`: None required for this minimal skill; 0 orphaned files (if added, use 1-level Markdown links)
+- `Portability`: Forward slashes only, user input language policy respected, no host-specific paths
+- `Guardrails`: Read-only default, no auto-install, no agent config dirs, `<REDACTED>` redaction, bounded retries (max 3 clarifying questions)
+
+### Evaluation Scenarios
+- **Common / Happy Path**: "Draft release notes from `git diff v1.2.0..v1.3.0` adding a `--json` flag and fixing an empty-config crash." -> Activates; outputs grouped **Features** and **Fixes** bullets without editing `CHANGELOG.md`.
+- **Edge / Missing-Context Path**: "Write release notes for our next release." (no diff, commits, or PR summary; `git` unavailable) -> Activates; asks at most 3 clarifying questions instead of fabricating changes.
+- **Negative / Non-Trigger Path**: "Review this pull request diff for security vulnerabilities and suggest code fixes." -> Does not activate (explicitly excluded by `Do not use for code review or edits.`).
+```
