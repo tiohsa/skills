@@ -54,6 +54,15 @@ Structure brainstorming across multiple causal dimensions when an incident invol
 3. Attach evidence-backed candidate factors under each branch (tag unverified ones separately).
 4. Select the top confirmed branch(es) and drill deeper using **5 Whys**.
 
+### Example: Checkout Timeout Incident
+```markdown
+- **Machine** *(confirmed)*: DB connection pool saturated at 100% during peak traffic.
+- **Material** *(unverified)*: Whether payload size spiked for account `<REDACTED>`.
+- **Method** *(confirmed)*: Payment call ran inside an open DB transaction without a timeout.
+- **Man** *(confirmed)*: No automated review gate flagged external I/O inside DB transactions.
+-> Next: Apply 5 Whys to the primary confirmed branch (**Method**).
+```
+
 ---
 
 ## Iceberg Model
@@ -68,6 +77,13 @@ Inspect recurring or systemic failures across three layers of depth:
    - *Typical response*: Fundamental redesign and durable engineering guardrails.
 
 Effective postmortem RCA aims to reach the **Structures** layer rather than stopping at **Events**.
+
+### Example: Recurring Month-End Report Failures
+```markdown
+- **Events**: Month-end billing export job crashed with OOM on 2026-11-30.
+- **Patterns**: Same export job timed out or OOM'd at 3 of the last 4 month-ends as row volume grew.
+- **Structures**: Batch architecture materializes full result sets in memory and lacks scale CI checks or capacity alerts.
+```
 
 ---
 

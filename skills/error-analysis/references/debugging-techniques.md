@@ -6,8 +6,7 @@ Concise techniques for reading supporting artifacts (stack traces, logs, and reg
 
 - [Stack Trace Analysis](#stack-trace-analysis)
 - [Log Analysis](#log-analysis)
-- [Binary Search Debugging](#binary-search-debugging)
-- [Rubber Duck Debugging](#rubber-duck-debugging)
+- [Interpreting Regression History](#interpreting-regression-history)
 
 ---
 
@@ -66,32 +65,12 @@ logger.info(
 
 ---
 
-## Binary Search Debugging
+## Interpreting Regression History
 
-Halve the search space when tracing a failure across long pipelines or commit ranges:
+Review already-collected regression artifacts attached to the postmortem rather than running live debugging commands:
 
-1. **Define bounds**: Identify a known good point (`A`) and a failing point (`B`).
-2. **Inspect the midpoint (`M`)**:
-   - Failure already present at `M` -> defect is in `A..M`.
-   - State still valid at `M` -> defect is in `M..B`.
-3. **Repeat** until the failing step or commit is isolated.
+- **Commit diffs & PR summaries**: Align the failure start time with merged changes, focusing on modified boundaries, configs, or dependencies.
+- **Prior `git bisect` outputs**: When triage already recorded a first bad commit, inspect that commit's diff and verify which test or invariant failed to catch it.
+- **Known-good vs. known-bad snapshots**: Compare config, payload shape, or runtime versions between the last healthy point and the failing event (marking missing evidence as unverified).
 
-### Regression Bisection (`git bisect`)
-
-> **Guardrail**: `git bisect` mutates checkout state. Obtain **explicit user approval before running it**, and always run **`git bisect reset`** afterward to restore the original branch/HEAD.
-
-```bash
-git bisect start
-git bisect bad              # known failing commit
-git bisect good <commit>    # known working commit
-# Repeat check at each checked-out commit:
-git bisect good             # or: git bisect bad
-# Always restore the workspace when finished:
-git bisect reset
-```
-
----
-
-## Rubber Duck Debugging
-
-Explain the failure and expected control flow line by line in plain language. Shifting from scanning code to articulating assumptions often exposes hidden preconditions, skipped branches, or flawed invariants.
+> **Boundary**: This skill is read-only / chat-only. Do not run `git bisect` or perform active repository triage here—defer those tasks to `bug-investigator`.

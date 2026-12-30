@@ -40,7 +40,7 @@ Analyze provided incident facts systematically to uncover structural causes rath
 
 1. **Establish Facts & Classify the Failure**:
    - Summarize impact, timeline, affected layer, and confirmed vs. unverified details (with sensitive values replaced by `<REDACTED>`).
-   - Classify the failure using the 4-category Error Taxonomy below.
+   - Classify the failure using the Error Taxonomy below.
 2. **Select the Analysis Method**:
    - **Single linear failure chain with a clear trigger** -> **5 Whys** (stop at 5–7 whys or when evidence is exhausted).
    - **Multi-factor or ambiguous incident (infra, data, process, people)** -> **4M Fishbone Diagram** (`Machine`, `Material`, `Method`, `Man`) to map contributing branches, then apply **5 Whys** to the primary confirmed branch.
@@ -66,13 +66,14 @@ Analyze provided incident facts systematically to uncover structural causes rath
 | **Runtime error** | Halts execution under specific states | Null/undefined access, type mismatches, unhandled exceptions | Strict validation, explicit error handling (never swallow exceptions), boundary tests |
 | **Logic error** | Completes without crashing, wrong output | Off-by-one loops, operator precedence, misread specs | Unit/property tests, invariant checks, contract reviews |
 | **Resource error** | Fails due to exhausted capacity or time | Memory leaks/OOM, pool/FD exhaustion, unbounded recursion, timeouts | Resource lifecycle cleanup, pagination/limits, timeouts, load testing |
+| **Config / Process / Other** | Non-code deployment, infra, configuration, or workflow failure | `.gitignore`/lockfile omissions, misconfigured env vars, missing CI/review gates | Config validation, schema checks, CI gates, automation |
 
 ### RCA Report Output Template
 
 ```markdown
 ### 1. Incident Summary
 - **Failure & Impact**: (What broke, duration, affected scope)
-- **Error Category**: Syntax / Runtime / Logic / Resource
+- **Error Category**: Syntax / Runtime / Logic / Resource / Config / Process / Other
 - **Confirmed Facts**: (Evidence from timeline/logs; secrets and PII as `<REDACTED>`)
 - **Unverified Gaps**: (Missing logs, metrics, or facts)
 
@@ -124,6 +125,10 @@ Analyze provided incident facts systematically to uncover structural causes rath
 | Add static/lint rule or test requiring explicit `LIMIT`/pagination on batch queries | Prevent | CI / Test suite | Unbounded export test fails CI |
 | Alert when batch heap exceeds 75% of limit | Detect | Monitoring | Synthetic spike triggers warning alert |
 | Document batch memory sizing in runbook | Procedural | Ops docs | Runbook updated with sizing formula |
+
+### 4. Open Questions / Missing Evidence
+- What was the container memory limit and exact row count at OOM time?
+- Do any other batch jobs share the same unbounded query pattern?
 ```
 
 ## Limitations
