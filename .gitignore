@@ -9,4 +9,8 @@ skills/*-reports/
 .agents/
 .antigravitycli/
 .backup/
+agents/
+.githooks/
+.sb-run/
+.env*
 
